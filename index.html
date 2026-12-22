@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Du système solaire à l’Univers</title>
+<meta name="claude:search" content="Voyage 3D interactif, en français, du système solaire à l’Univers observable. On touche une planète ou une grande lune (Io, Europe, Titan…) pour voler vers elle, puis on recule jusqu’à la Voie lactée et la toile cosmique. Expériences : visite guidée, voyage à la vitesse de la lumière, comparateur de tailles, échelle réelle, et scénarios catastrophe (astéroïde, Lune brisée, trou noir, fin du Soleil, collision avec Andromède). Aussi appelé planétarium, orrery ou space simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f3f1ec;--soft:#b9bac2;--line:#ffffff24;--glass:#14151bcc;--tint:#f3f1ec;
+  --l:max(20px,env(safe-area-inset-left,0px));--r:max(20px,env(safe-area-inset-right,0px));
+  --t:max(18px,env(safe-area-inset-top,0px));--b:max(16px,env(safe-area-inset-bottom,0px))}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#050507;color:var(--ink);font:400 16px/1.45 Jost,"Century Gothic",Futura,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#scene.drag{cursor:grabbing}#scene.hit{cursor:pointer}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;font-size:15px;font-weight:500;text-shadow:0 0 6px #000,0 0 2px #000;opacity:0;transition:opacity .35s;white-space:nowrap}
+#labels .on{opacity:.88}#labels .hot{opacity:1}
+
+header{position:fixed;left:var(--l);right:var(--r);top:var(--t);display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none}
+header>*{pointer-events:auto}h1,#date,#today,#credit summary{text-shadow:0 0 14px #000,0 0 4px #000c}
+h1{margin:0;font-size:16px;font-weight:500;color:var(--soft);line-height:1.2}
+#date{font-size:clamp(26px,4vw,38px);font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+#today{height:44px;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff50;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#today.on{opacity:1;visibility:visible}#today:hover{color:var(--ink)}
+
+#dock{position:fixed;left:50%;bottom:var(--b);translate:-50% 0;width:min(760px,100% - 24px);background:var(--glass);border-radius:26px;box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:8px 10px 8px}
+#picks{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+#picks::-webkit-scrollbar{display:none}
+#picks button{flex:1 0 auto;min-width:66px;white-space:nowrap;display:grid;justify-items:center;gap:3px;padding:8px 6px 6px;border-radius:18px;font-size:14px;color:var(--soft);scroll-snap-align:center;transition:background .25s,color .25s}
+#picks button:focus-visible{outline-offset:-3px}
+#picks i{width:34px;height:34px;display:grid;place-items:center;transition:scale .35s cubic-bezier(.3,1.7,.5,1)}
+#picks b{position:relative;display:block;width:var(--s);height:var(--s);border-radius:50%;background-size:auto 130%;background-position:30% 50%;box-shadow:inset calc(var(--s)*-.22) calc(var(--s)*-.12) calc(var(--s)*.3) #000c}
+#picks [data-id=terre] b{background-position:57% 45%;filter:brightness(1.7)}
+#picks .sun b{box-shadow:0 0 12px color-mix(in srgb,var(--glow,#ffae4a) 60%,transparent)}
+#picks .hole b{background:#000!important;box-shadow:0 0 0 2px #ffb468,0 0 12px 3px #ff8c3a99;scale:.8}
+#picks .group b{background:radial-gradient(ellipse 34% 16% at 32% 62%,#ffe6c0,#a9c2ff88 55%,#0000),radial-gradient(ellipse 26% 13% at 70% 34%,#fff0d8,#9db2f088 55%,#0000),radial-gradient(circle at 74% 70%,#a9c4ff 0 4%,#0000 9%);box-shadow:none}
+#picks .cosmos b{background:radial-gradient(circle at 50% 50%,#fff 0 4%,#0000 10%),radial-gradient(circle at 30% 34%,#b9a4ff 0 4%,#0000 11%),radial-gradient(circle at 68% 30%,#ffcf9a 0 4%,#0000 11%),radial-gradient(circle at 34% 70%,#8fb0ff 0 4%,#0000 11%),radial-gradient(circle at 70% 68%,#b9a4ff 0 4%,#0000 11%),radial-gradient(circle,#2a2a5a,#141433 62%,#e08a4c 70%,#0000 74%);box-shadow:none}
+#picks .spiral b{background:radial-gradient(circle,#fff3dc 0 9%,#ffd9a066 22%,#0000 40%),conic-gradient(from 20deg,#8fb0ff00,#a9c2ffcc 22%,#8fb0ff00 38% 50%,#a9c2ffcc 72%,#8fb0ff00 88%);-webkit-mask:radial-gradient(circle,#000 30%,#0000 70%);mask:radial-gradient(circle,#000 30%,#0000 70%);box-shadow:none;transform:scale(1.35,.85) rotate(-20deg)}
+#picks .ring b::after{content:"";position:absolute;inset:32% -42%;border:2px solid #d9c49a;border-radius:50%;rotate:-18deg;clip-path:polygon(0 45%,22% 45%,22% 60%,78% 60%,78% 45%,100% 45%,100% 100%,0 100%)}
+#picks button:hover{color:var(--ink)}#picks button:hover i{scale:1.16}
+#picks [aria-pressed=true]{background:#ffffff1c;color:var(--ink)}
+#picks [aria-pressed=true] i{scale:1.1}
+#time{display:flex;align-items:center;gap:14px;padding:4px 8px 0 4px}
+#play{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#0b0b0f;display:grid;place-items:center;transition:scale .15s}
+#play:active{scale:.9}#play svg{width:20px;height:20px;fill:currentColor}
+#rate{flex:none;width:104px;text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+#speed{flex:1;appearance:none;-webkit-appearance:none;height:44px;margin:0;background:none;cursor:pointer;--p:50%}
+#speed::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--tint) var(--p),#ffffff2b var(--p))}
+#speed::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--tint) var(--p),#ffffff2b var(--p))}
+#speed::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--ink);box-shadow:0 1px 6px #000a;transition:scale .15s}
+#speed::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:var(--ink)}
+#speed:active::-webkit-slider-thumb{scale:1.2}
+
+#info{position:fixed;right:max(4vw,var(--r));top:46%;width:320px;translate:0 -50%;opacity:0;visibility:hidden;transform:translateX(24px);transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.2,1),visibility .35s}
+#info.on{opacity:1;visibility:visible;transform:none;transition-delay:.55s}
+#info::before{content:"";position:absolute;z-index:-1;inset:-70px -4vw -70px -90px;background:radial-gradient(closest-side,#050507d9 45%,#05050700)}
+#info h2{margin:0;font-size:clamp(40px,5vw,60px);font-weight:500;line-height:1;letter-spacing:-.01em}
+#info h2{padding-right:52px;text-wrap:balance}#info h2.long{font-size:clamp(30px,3.4vw,40px);line-height:1.1}
+#info p{margin:12px 0 20px;font-size:17px;text-wrap:pretty}
+#info dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;border-top:1px solid var(--line);padding-top:16px}
+#info dt{font-size:14px;color:var(--soft);line-height:1.25}
+#info dd{margin:0;font-size:18px;font-weight:500;line-height:1.25;font-variant-numeric:tabular-nums}
+#info .wide{grid-column:1/-1}
+#note{margin:14px 0 0;font-size:14px;color:var(--soft)}
+#enter{margin-top:20px;height:48px;padding:0 24px;border-radius:24px;background:var(--ink);color:#0b0b0f;font-size:17px;font-weight:500;transition:scale .15s}
+#enter:active{scale:.96}#note[hidden],#enter[hidden]{display:none}
+#close{position:absolute;right:0;top:0;width:44px;height:44px;border-radius:50%;background:#ffffff1c;display:grid;place-items:center}
+#close:hover{background:#ffffff33}#close svg{width:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+
+#tools{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#more{flex-wrap:wrap;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+#full{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--soft)}#full[hidden]{display:none}
+#full:hover{color:var(--ink);background:#ffffff1c}#full svg{width:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#explore,#real{height:44px;padding:0 18px 0 14px;border-radius:22px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;font-weight:500;display:flex;align-items:center;gap:8px;white-space:nowrap}
+#explore:hover,#real:hover{background:#2a2c36}#real[aria-pressed=true]{background:var(--ink);color:#0b0b0f}#real svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#real:not([aria-pressed=true]){display:none}
+#hint{position:fixed;left:50%;bottom:calc(var(--b) + var(--dock,134px) + 18px);translate:-50% 0;width:min(560px,100% - 48px);margin:0;text-align:center;font-size:18px;line-height:1.35;text-wrap:balance;text-shadow:0 0 10px #000,0 0 3px #000;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s;pointer-events:none}
+#hint.on{opacity:1;visibility:visible;transition-delay:1.6s}
+#explore svg{width:19px;height:19px;fill:currentColor}
+#picks button[hidden]{display:none}
+#picks .moon{min-width:54px}
+[data-world=duel] #picks .home{position:sticky;left:0;z-index:1;background:#1b1c23;box-shadow:8px 0 12px #14151b}
+#picks .home b{background:radial-gradient(circle,#ffd27a 0 17%,#0000 24%),radial-gradient(circle at 82% 30%,#8fc3ff 0 8%,#0000 12%);box-shadow:inset 0 0 0 1.5px #ffffff59}
+#picks .other{color:var(--ink)}#picks .other b{outline:1.5px solid #ffffff80;outline-offset:3px}
+/* Menu des expériences */
+#menu{width:min(720px,100% - 24px);max-height:calc(100% - 24px);padding:20px;border:0;border-radius:28px;background:#14151bf2;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);overscroll-behavior:contain;scrollbar-width:thin}
+#menu::backdrop{background:#050507a6}
+#menu[open]{animation:rise .4s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+#menu h2{margin:0 0 12px 4px;font-size:24px;font-weight:500;line-height:1.2}#menu h2+div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#menu div+h2{margin-top:22px}
+#menu [data-go]{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:14px;text-align:left;padding:10px;border-radius:18px;background:#ffffff0d;transition:background .2s}
+#menu [data-go]:hover{background:#ffffff21}#menu [data-go]:active{background:#ffffff30}
+#menu i{display:block;width:64px;height:64px;border-radius:14px;background:#050507;overflow:hidden}
+#menu b{display:block;font-weight:500;font-size:17px;line-height:1.25}#menu span{display:block;font-size:14px;color:var(--soft);line-height:1.3;margin-top:2px}
+#shut{position:sticky;float:right;top:0;width:44px;height:44px;margin:-8px -8px 0 0;border-radius:50%;background:#2a2c36;display:grid;place-items:center;z-index:1}#shut svg{width:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+/* Scènes jouées */
+#tbar #slow{display:none}.light #tbar #slow{display:block}.acting #tbar :is(#tprev,#tnext){display:none}
+#tbar #slow{width:auto;padding:0 18px;border-radius:24px;background:#ffffff1c;font-weight:500}#tbar #slow[aria-pressed=true]{background:var(--ink);color:#0b0b0f}
+#clock{position:fixed;left:0;right:0;top:calc(var(--t) + 6px);text-align:center;opacity:0;visibility:hidden;transition:opacity .6s;pointer-events:none;text-shadow:0 0 12px #000}
+.light #clock{opacity:1;visibility:visible}#clock b{display:block;font-size:clamp(38px,7vw,68px);font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums}
+#clock span,#clock small{display:block;font-size:17px;font-variant-numeric:tabular-nums}#clock small{font-size:15px;color:var(--soft)}
+/* Comparateur */
+#versus{display:none}[data-world=duel] #versus{display:block}[data-world=duel] #time{display:none}
+#versus{position:fixed;left:50%;bottom:calc(var(--b) + var(--dock,90px) + 14px);translate:-50% 0;width:min(620px,100% - 24px);text-align:center;text-shadow:0 0 10px #000}
+#slots{display:flex;justify-content:center;align-items:center;gap:10px}#slots button{height:44px;padding:0 20px;border-radius:22px;font-size:17px;font-weight:500;background:var(--glass);box-shadow:inset 0 0 0 1px var(--line);text-shadow:none}
+#slots [aria-pressed=true]{background:var(--ink);color:#0b0b0f}
+#ratio{margin:12px 0 0;font-size:clamp(21px,3.2vw,30px);font-weight:500;line-height:1.2;text-wrap:balance}#fill{margin:4px 0 0;font-size:16px;color:var(--soft);min-height:1.45em;text-wrap:balance}
+/* Visite guidée : tout s'efface, il reste l'image et une phrase */
+header,#dock{transition:opacity .5s,visibility .5s}
+.touring header,.touring #dock{opacity:0;visibility:hidden}
+#tour{position:fixed;left:50%;bottom:var(--b);translate:-50% 0;width:min(720px,100% - 32px);text-align:center;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.touring #tour{opacity:1;visibility:visible}
+#tour::before{content:"";position:fixed;z-index:-1;left:-50vw;right:-50vw;bottom:calc(var(--b)*-1);height:260px;background:linear-gradient(#05050700,#050507e6)}
+#say{margin:0 auto 18px;max-width:34ch;font-size:clamp(19px,2.6vw,25px);line-height:1.35;text-wrap:balance;text-shadow:0 0 12px #000;min-height:2.7em;display:grid;align-items:end}
+#say.in{animation:say .9s both .15s}@keyframes say{from{opacity:0;transform:translateY(10px)}}
+#steps{display:flex;gap:4px}#steps span{flex:1;height:3px;border-radius:2px;background:#ffffff2e;overflow:hidden}#steps i{display:block;height:100%;width:0;background:var(--ink)}
+#tbar{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}
+#tbar button{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}#tbar button:hover{background:#ffffff1c}
+#tbar svg{width:20px;height:20px;fill:currentColor}#tbar #tquit{position:absolute;right:0;width:auto;padding:0 14px;border-radius:24px;color:var(--soft)}
+#tbar #tquit:hover{color:var(--ink)}
+[data-world=galaxy] #time{display:none}
+#credit{position:relative;font-size:14px;color:var(--soft)}
+#credit summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;padding:0 4px}
+#credit summary::-webkit-details-marker{display:none}#credit summary:hover{color:var(--ink)}
+#credit p{position:absolute;right:0;top:46px;width:min(290px,80vw);margin:0;padding:14px 16px;border-radius:16px;background:#1a1b22;font-size:14px;color:var(--ink)}
+#credit a{color:inherit}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:#050507;font-size:18px;text-align:center;padding:24px;transition:opacity 1.1s,visibility 1.1s}
+#load.off{opacity:0;visibility:hidden}
+#load div{width:200px;height:3px;border-radius:2px;background:#ffffff22;overflow:hidden}
+#load div i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s}
+
+header{z-index:2}
+/* Portrait : la fiche devient un volet au-dessus de la barre */
+[data-layout=small] #info{left:12px;right:12px;width:auto;top:auto;bottom:calc(var(--b) + var(--dock,134px) + 8px);translate:none;transform:translateY(24px);background:var(--glass);box-shadow:inset 0 0 0 1px var(--line);border-radius:24px;padding:16px 18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+[data-layout=small] #info.on{transform:none}
+[data-layout=small] #info::before{display:none}
+[data-layout=small] #info h2{font-size:32px}[data-layout=small] #info p{margin:6px 0 12px;font-size:16px;line-height:1.35}
+[data-layout=small] #close{right:12px;top:10px}
+[data-layout=small] #info dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding-top:12px}
+[data-layout=small] #info dd{font-size:16px}[data-layout=small] #info dt{font-size:13px}
+[data-layout=small] #rate{width:88px}
+[data-layout=small] #note{margin-top:10px;font-size:13px}[data-layout=small] #enter{margin-top:14px;width:100%}
+[data-layout=small][data-world=galaxy] #info dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-layout=small] #date{font-size:22px;white-space:nowrap}#today{white-space:nowrap;text-align:left}
+[data-layout=small] #more{max-width:170px}[data-layout=small] #real{padding:0 14px 0 11px;font-size:15px}
+[data-layout=low] #hint{font-size:15px;bottom:calc(var(--b) + var(--dock,56px) + 8px)}
+[data-layout=small] #explore{padding:0 14px 0 11px;font-size:15px}
+[data-layout=small] h1{max-width:200px}
+/* Téléphone en paysage : une seule ligne de commandes, fiche à droite, astre à gauche */
+[data-layout=low]{--t:max(10px,env(safe-area-inset-top,0px));--b:max(8px,env(safe-area-inset-bottom,0px))}
+[data-layout=low] h1{font-size:14px}[data-layout=low][data-world=sol] h1{display:none}
+[data-layout=low] #say{max-width:60ch;margin-bottom:8px;font-size:18px;min-height:0}[data-layout=low] #tbar{margin-top:0}[data-layout=low] #tour::before{height:150px}
+[data-layout=low][data-world=galaxy] #picks{flex:1}[data-layout=low][data-world=galaxy] #picks button{flex:1 0 auto;height:56px;padding:0 8px;font-size:13px;gap:1px;border-radius:20px}[data-layout=low][data-world=galaxy] #picks i{height:28px}
+[data-layout=low] #info .wide{grid-column:auto}[data-layout=low] #enter{margin-top:10px;height:44px;position:sticky;bottom:0}[data-layout=low] #note{margin-top:8px;font-size:13px}
+[data-layout=low] #date{font-size:22px;white-space:nowrap}[data-layout=low] #real,[data-layout=low] #explore{padding:0 14px 0 11px;font-size:15px}[data-layout=low] #more{flex-wrap:nowrap}
+[data-layout=low] #today{height:36px;font-size:14px}
+[data-layout=low] #tools{flex-direction:row-reverse;align-items:center}
+[data-layout=low] #dock{display:flex;align-items:center;gap:6px;width:min(860px,100% - var(--l) - var(--r));padding:4px 8px;border-radius:30px}
+[data-layout=low] #time{order:-1;flex:1 0 226px;gap:10px;padding:0}
+[data-layout=low] #speed{min-width:70px}[data-layout=low] #rate{width:70px;text-align:left;font-size:14px}
+[data-layout=low] #picks{flex:0 1 auto;gap:0}
+[data-layout=low] #picks button{flex:0 0 46px;height:48px;padding:0;font-size:0;gap:0;align-content:center;border-radius:50%}
+[data-layout=low] #info{top:calc(var(--t) + 46px);bottom:calc(var(--b) + var(--dock,56px) + 6px);translate:none;width:clamp(250px,38vw,340px);right:var(--r);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+[data-layout=low] #info::before{position:fixed;inset:0 0 0 50%;background:linear-gradient(90deg,#05050700,#050507b8 35%)}
+[data-layout=low] #info h2{font-size:30px;line-height:44px}[data-layout=low] #info p{margin:0 0 8px;font-size:15px;line-height:1.3}
+[data-layout=low] #info dl{gap:6px 14px;padding-top:8px}[data-layout=low] #info dt{font-size:13px}[data-layout=low] #info dd{font-size:15px}
+[data-layout=small] #menu{padding:16px;border-radius:24px}[data-layout=small] #menu h2+div{grid-template-columns:minmax(0,1fr);gap:6px}[data-layout=small] #menu i{width:52px;height:52px}[data-layout=small] #menu [data-go]{grid-template-columns:52px 1fr;padding:8px}
+[data-layout=low] #menu i{width:48px;height:48px}[data-layout=low] #menu [data-go]{grid-template-columns:48px 1fr;padding:7px}[data-layout=low] #menu{padding:14px 16px}
+[data-layout=low] #clock{text-align:left;left:var(--l);top:var(--t)}[data-layout=low] #clock b{font-size:32px}[data-layout=low] #clock span{font-size:15px}[data-layout=low] #clock small{font-size:14px}
+[data-layout=low] #versus{bottom:calc(var(--b) + var(--dock,56px) + 6px);width:calc(100% - var(--l) - var(--r));display:none;grid-template-columns:auto 1fr;gap:0 18px;align-items:center;text-align:left}[data-layout=low][data-world=duel] #versus{display:grid}[data-layout=low] #slots{grid-row:1/3}[data-layout=low] #ratio{margin:0;font-size:19px}[data-layout=low] #fill{margin:0;font-size:14px;min-height:0}
+[data-layout=low]:is([data-world=duel],[data-world=galaxy]) #picks{flex:1}[data-layout=low][data-world=duel] #picks button{flex:1 0 auto;height:56px;padding:0 9px;font-size:13px;gap:1px;border-radius:20px}[data-layout=low][data-world=duel] #picks i{height:28px}
+@media(max-height:365px){[data-layout=low] #info p{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="Espace en 3D. Choisissez un astre dans la barre du bas."></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header>
+  <div><h1>Système solaire</h1><div id="date"></div><button id="today">Revenir à aujourd’hui</button></div>
+  <div id="tools">
+    <claude-header></claude-header>
+    <div id="more">
+      <details id="credit"><summary>À propos</summary><p>Positions calculées pour la date affichée. Tailles, distances et rotations sont adaptées pour rester visibles, sauf avec « Échelle réelle », le voyage à la lumière et le comparateur. Dans les scénarios, tailles et durées sont adaptées pour le spectacle. Étoiles et galaxies sont placées dans leur vraie direction, à des distances resserrées. La toile cosmique est une illustration. L’aspect des exoplanètes est imaginé à partir de leur taille et de leur température ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes. Données : NASA. Textures : <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, redimensionnées) et <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA</a>.</p></details>
+      <button id="full" aria-label="Plein écran" hidden><svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+      <button id="real" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 6v8M18 6v8M2 10h16M7 8v4M13 8v4"/></svg>Quitter l’échelle réelle</button>
+      <button id="explore" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><path d="M8 2l1.800 5.200L15 9l-5.200 1.800L8 16l-1.800-5.200L1 9l5.200-1.800zM16 12l.9 2.100L19 15l-2.100.9L16 18l-.9-2.100L13 15l2.100-.9z"/></svg>Expériences</button>
+    </div>
+  </div>
+</header>
+<section id="info" aria-live="polite">
+  <h2></h2><p></p><dl></dl>
+  <div id="note" hidden>Aspect imaginé : personne ne l’a encore vue de près.</div>
+  <button id="enter" hidden></button>
+  <button id="close" aria-label="Revenir à la vue d’ensemble"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
+</section>
+<nav id="dock" aria-label="Commandes">
+  <div id="picks"></div>
+  <div id="time">
+    <button id="play" aria-label="Pause"><svg viewBox="0 0 20 20"><path d="M5 3h3.6v14H5zM11.4 3H15v14h-3.6z"/></svg></button>
+    <input id="speed" type="range" min="0" max="100" step="0.1" value="50" aria-label="Vitesse du temps">
+    <output id="rate" for="speed"></output>
+  </div>
+</nav>
+<p id="hint">Voici les vraies proportions. Les planètes sont bien là, mais trop petites pour être vues. Touchez-en une pour vous en approcher.</p>
+<div id="versus" aria-live="polite">
+  <div id="slots"><button id="va"></button>et<button id="vb"></button></div>
+  <p id="ratio"></p><p id="fill"></p>
+</div>
+<div id="clock"><b></b><span></span><small></small></div>
+<dialog id="menu" aria-label="Expériences">
+  <button id="shut" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
+  <h2>Explorer</h2>
+  <div>
+    <button data-go="visite"><i style="background:radial-gradient(circle at 24% 72%,#8fc3ff 0 9%,#0000 11%),radial-gradient(circle at 52% 44%,#f0c9a0 0 14%,#0000 16%),radial-gradient(circle at 82% 20%,#fff 0 4%,#a9c2ff55 9%,#0000 20%),#0b0d1c"></i><div><b>Visite guidée</b><span>De la Terre au bord de l’Univers, en 4 minutes</span></div></button>
+    <button data-go="lumiere"><i style="background:radial-gradient(circle at 50% 50%,#fff 0 5%,#ffd9a0aa 11%,#0000 26%),repeating-conic-gradient(from 4deg,#cfe0ff88 0 1.5deg,#0000 2deg 17deg),#080a16"></i><div><b>Voyage à la lumière</b><span>Du Soleil à Neptune, à la vitesse maximale</span></div></button>
+    <button data-go="comparer"><i style="background:radial-gradient(circle at 20% 56%,#8fc3ff 0 7%,#0000 9%),radial-gradient(circle at 66% 50%,#f3d3ac,#b98a5c 28%,#0000 30%),#0b0b12"></i><div><b>Comparer les tailles</b><span>Deux astres côte à côte, à vous de choisir</span></div></button>
+    <button data-go="reelle"><i style="background:radial-gradient(circle at 50% 50%,#fff 0 2%,#ffc06766 5%,#0000 12%),radial-gradient(circle,#0000 58%,#ffffff40 59% 60%,#0000 62%),#050507"></i><div><b>Échelle réelle</b><span>Le système solaire tel qu’il est : presque vide</span></div></button>
+  </div>
+  <h2>Et si… ?</h2>
+  <div>
+    <button data-go="asteroide"><i style="background:radial-gradient(circle at 70% 34%,#fff 0 4%,#ffb050 10%,#ff5a1a88 20%,#0000 32%),radial-gradient(circle at 40% 72%,#3f77c4,#12305e 44%,#0000 46%),#07070c"></i><div><b>Un astéroïde nous frappe</b><span>Le même choc que pour les dinosaures</span></div></button>
+    <button data-go="trou"><i style="background:radial-gradient(circle,#000 0 20%,#ffdca8 23%,#ff8c3a 30%,#ff5a1a44 42%,#0000 56%),#060509"></i><div><b>Un trou noir arrive</b><span>Il avale les planètes, puis le Soleil</span></div></button>
+    <button data-go="geante"><i style="background:radial-gradient(circle at 78% 34%,#0b0b10 0 5%,#0000 6%),radial-gradient(circle at 30% 70%,#ffb45a,#e0481a 48%,#7a1606 66%,#0000 80%),#0a0504"></i><div><b>Le Soleil gonfle</b><span>La fin de la Terre, dans 5 milliards d’années</span></div></button>
+    <button data-go="nuit"><i style="background:radial-gradient(circle at 62% 52%,#0000 30%,#7fb4ff66 33%,#0000 40%),radial-gradient(circle at 56% 50%,#0a1424 0 33%,#0000 34%),#030306"></i><div><b>Le Soleil disparaît</b><span>La nuit partout, puis le gel</span></div></button>
+    <button data-go="lune-brisee"><i style="background:radial-gradient(ellipse 48% 13% at 50% 50%,#0000 62%,#e9d9c0 66%,#c9a98099 86%,#0000 90%),radial-gradient(circle,#4c86d4,#14315f 30%,#0000 32%),#07070c"></i><div><b>La Lune se brise</b><span>Ses débris nous offrent un anneau</span></div></button>
+    <button data-go="andromede"><i style="background:radial-gradient(ellipse 30% 15% at 32% 60%,#fff2d8,#a9c2ff77 50%,#0000),radial-gradient(ellipse 36% 17% at 66% 38%,#fff0d8,#b6a4ff77 50%,#0000),#07070f"></i><div><b>Andromède nous percute</b><span>Deux galaxies n’en font plus qu’une</span></div></button>
+  </div>
+</dialog>
+<section id="tour" aria-label="Lecture">
+  <div id="say" aria-live="polite"></div>
+  <div id="steps" aria-hidden="true"></div>
+  <div id="tbar">
+    <button id="tprev" aria-label="Étape précédente"><svg viewBox="0 0 20 20"><path d="M4 3h2.6v14H4zM17 3v14L7.500 10z"/></svg></button>
+    <button id="tplay" aria-label="Mettre la visite en pause"><svg viewBox="0 0 20 20"><path d="M5 3h3.6v14H5zM11.4 3H15v14h-3.6z"/></svg></button>
+    <button id="slow" aria-pressed="false">Vitesse réelle</button>
+    <button id="tnext" aria-label="Étape suivante"><svg viewBox="0 0 20 20"><path d="M13.400 3H16v14h-2.600zM3 3v14l9.500-7z"/></svg></button>
+    <button id="tquit">Quitter</button>
+  </div>
+</section>
+<div id="load"><span>Mise en orbite…</span><div><i></i></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="worlds.js"></script>
+<script src="scenes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
