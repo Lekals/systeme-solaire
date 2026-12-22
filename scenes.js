@@ -42,8 +42,8 @@ self.SCENES = c => {
       light(b, 1); if (b.mesh.material.uniforms.heat) b.mesh.material.uniforms.heat.value = 0;
       b.group.rotation.y = 0;
     });
-    const u = eu(); u.age.value = -1; u.ash.value = u.cook.value = u.ice.value = u.rain.value = 0; scorch(0);
-    flares.forEach(f => { f.visible = false; }); FX.shake = FX.flash = 0; FX.blur = 0;
+    const u = eu(); u.age.value = -1; u.ash.value = u.cook.value = u.ice.value = u.rain.value = u.nova.value.w = 0; scorch(0);
+    flares.forEach(f => { f.visible = false; }); FX.shake = FX.flash = FX.blur = FX.dark = 0; sol.belt.visible = true;
   }
 
   /* ---------- Un astéroïde nous frappe ---------- */
@@ -304,6 +304,137 @@ void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,
     end() { G.pts.visible = G.glow.visible = false; G.cores.forEach(m => { m.visible = false; }); group.bodies.forEach(b => { b.group.visible = true; }); },
   };
 
+  /* ---------- Bételgeuse explose ----------
+     L'étoile est seule à l'origine, sans le système solaire. Le nuage est un vrai volume, traversé par des rayons, mais dessiné dans soft (basse définition) ;
+     des grains nets y ajoutent les filaments. Puis fondu au noir, et la même explosion vue depuis la Terre. */
+  const BOOM = 13, NEAR = 26, SKY = 37;
+  /* Nuages de bruit en 3D, calculés une fois : bien moins cher sur téléphone que de les recalculer à chaque pixel */
+  const fog = once(() => {
+    const n = 48, d = new Uint8Array(n * n * n), grid = [4, 8, 16].map(k => ({ k, v: Float32Array.from({ length: k ** 3 }, rnd) })), amp = [.55, .3, .15];
+    const ax = grid.map(({ k }) => Array.from({ length: n }, (_, i) => { const x = i / n * k, a = Math.floor(x), f = x - a; return [a, (a + 1) % k, f * f * (3 - 2 * f)]; }));
+    for (let z = 0, o = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++, o++) {
+      let s = 0;
+      for (let g = 0; g < 3; g++) {
+        const { k, v } = grid[g], [x0, x1, fx] = ax[g][x], [y0, y1, fy] = ax[g][y], [z0, z1, fz] = ax[g][z], at = (a, b, c) => v[(c * k + b) * k + a];
+        s += amp[g] * mix(mix(mix(at(x0, y0, z0), at(x1, y0, z0), fx), mix(at(x0, y1, z0), at(x1, y1, z0), fx), fy), mix(mix(at(x0, y0, z1), at(x1, y0, z1), fx), mix(at(x0, y1, z1), at(x1, y1, z1), fx), fy), fz);
+      }
+      d[o] = s * 255;
+    }
+    const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true;
+    return t;
+  });
+  /* Supergéante rouge : quelques cellules de gaz énormes, au bord irrégulier. crack : la lumière de l'explosion perce entre elles */
+  const giant = once(() => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({
+      vertexShader: `uniform float time;varying vec3 p,n,v;
+#define OCT 2
+${NOISE}
+void main(){p=position;float h=fbm(p*1.7+time*.05);vec4 w=modelViewMatrix*vec4(p*(1.+.13*(h-.4)),1.);n=normalize(normalMatrix*p);v=-w.xyz;gl_Position=projectionMatrix*w;}`,
+      fragmentShader: `uniform float time,crack,power;varying vec3 p,n,v;
+#define OCT 4
+${NOISE}
+void main(){float t=time*.05,w=fbm(p*2.+t),big=fbm(p*1.7+t),cell=fbm(p*3.4+w*2.4-t),fine=fbm(p*15.+w*5.+t*3.),m=max(dot(normalize(n),normalize(v)),0.);
+  float h=big*.55+cell*.55+fine*.22,vein=1.-abs(2.*cell-.94);
+  vec3 c=mix(vec3(.2,.014,.002),vec3(.95,.1,.012),smoothstep(.44,.74,h));c=mix(c,vec3(2.1,.5,.09),smoothstep(.72,.98,h));
+  c*=.24+.9*m;c+=vec3(1.1,.17,.02)*pow(1.-m,3.)*.8;
+  c+=vec3(3.4,3.6,4.6)*(smoothstep(1.05-crack*.3,1.11-crack*.2,vein+fine*.12)*min(crack*3.,1.)*.3+pow(crack,8.)*.8);
+  gl_FragColor=vec4(c*power,1.);}`, uniforms: { time: U(0), crack: U(0), power: U(1) } }));
+    m.visible = false; sol.root.add(m); return m;
+  });
+  const cloud = once(() => {
+    const m = new THREE.Mesh(plane, mat(`precision highp sampler3D;uniform sampler3D fog;uniform vec3 at;uniform float R,age,hot,power;varying vec3 vW;
+void main(){vec3 o=(cameraPosition-at)/R,d=normalize(vW-cameraPosition);float b=dot(o,d),q=b*b-dot(o,o)+1.;if(q<=0.)discard;q=sqrt(q);
+  float a=max(-b-q,0.),z=-b+q,h=(z-a)/30.;if(z<=0.)discard;
+  a+=h*.6*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);
+  for(int i=0;i<30;i++){vec3 p=o+d*(a+h*float(i));float r=length(p),n=texture(fog,p*.62+vec3(0.,age*.003,.3)).r;
+    float m=texture(fog,p*1.7+n*.5).r,e=r+(n-.5)*.62+(m-.5)*.2,web=1.-abs(2.*m-.98)*2.6;web=max(web,0.);web*=web;
+    float edge=smoothstep(1.,.86,r);
+    vec3 g=vec3(1.25,.15,.1)*exp(-pow((e-.78)*8.,2.))*(.12+2.4*web)                 // hydrogène
+          +vec3(.06,.72,.62)*exp(-pow((e-.6)*8.5,2.))*(.07+2.1*web)                    // oxygène
+          +vec3(1.1,.5,.12)*exp(-pow((e-.68)*13.,2.))*web*1.4                         // soufre, calcium
+          +vec3(.16,.3,1.)*exp(-e*e*9.)*(.1+1.2*n*n)*(1.-hot)                        // lueur bleue autour du cœur
+          +vec3(.3,.42,.9)*exp(-pow((r-.93)*30.,2.))*.35*n;                           // onde de choc
+    c+=mix(g,mix(vec3(1.,.2,.06),vec3(1.6,.95,.5),smoothstep(.62,.2,e))*exp(-e*e*3.2)*(.12+5.*web*n+m*m),hot)*edge*h;}
+  gl_FragColor=vec4(c*power,1.);}`, { fog: fog(), at: V(), R: 1, age: 0, hot: 1, power: 0 }, { ...add, depthTest: false }));
+    m.frustumCulled = m.visible = false; soft.scene.add(m); facing.push([sol, m]); return m;
+  });
+  /* Filaments : on ne garde que les grains tombés sur les crêtes du bruit, étirés vers l'extérieur */
+  const threads = once(() => {
+    const D = fog().image.data, n = 48, val = (x, y, z) => { const i = a => ((Math.floor(a * n) % n) + n) % n; return D[(i(z) * n + i(y)) * n + i(x)] / 255; }, q = V();
+    return dust(24000, (p, s, i) => {
+      let r = 0, web = 0, k = 0;
+      do { q.set(gauss(), gauss(), gauss()).normalize(); r = .5 + .42 * rnd(); web = 1 - Math.abs(2 * val(q.x * .9, q.y * .9, q.z * .9 + r * .22) - .98) * 7; } while (web < rnd() * .8 && ++k < 24);
+      q.multiplyScalar(r).toArray(p, i); s[i] = rnd() ** 9; s[i + 1] = r + gauss() * .09; s[i + 2] = rnd();
+    }, `uniform float R,hot;void main(){vec4 v=modelViewMatrix*vec4(position*R*(1.+.05*seed.z*(1.-hot)),1.);
+      vec3 c=mix(vec3(.2,.85,.8),vec3(1.,.5,.16),smoothstep(.58,.68,seed.y));c=mix(c,vec3(1.,.2,.16),smoothstep(.7,.8,seed.y));
+      col=vec4(mix(c,vec3(1.,.86,.66),hot),t*(.1+.14*seed.z+1.3*seed.x)*smoothstep(1.,8.,-v.z));gl_PointSize=dot1(.16+.5*seed.x,-v.z);gl_Position=projectionMatrix*v;}`, { R: U(1), hot: U(1) }, sol.root);
+  });
+  /* Étoile à neutrons : deux faisceaux, un disque de vagues et deux jets, comme au cœur de la nébuleuse du Crabe */
+  const pulsar = once(() => {
+    const g = new THREE.Group(), ray = (axis, long, wide, tint, wave) => {
+      const m = new THREE.Mesh(plane, new THREE.ShaderMaterial({ vertexShader: `uniform vec3 axis;uniform float len,wide;varying vec2 k;void main(){k=vec2(position.x*2.,position.y*2.);
+        vec4 o=modelViewMatrix*vec4(axis*k.y*len,1.);vec3 a=normalize(mat3(modelViewMatrix)*axis),s=cross(a,normalize(o.xyz));o.xyz+=s/max(length(s),.05)*k.x*wide*(.05+abs(k.y));gl_Position=projectionMatrix*o;}`,
+      fragmentShader: `uniform vec3 tint;uniform float power,time,wave;varying vec2 k;void main(){float y=abs(k.y),x=k.x*(.05+y)/(.05+y);
+        float f=exp(-x*x*5.)*(1.-x*x)*pow(1.-y,1.8)*(1.-wave+wave*(.6+.7*sin(y*26.-time*4.)));gl_FragColor=vec4(tint*f*power,1.);}`,
+      uniforms: { axis: U(axis), len: U(long), wide: U(wide), tint: U(V(...tint)), power: U(0), time: U(0), wave: U(wave) }, ...add, side: THREE.DoubleSide }));
+      m.frustumCulled = false; m.renderOrder = 2; g.add(m); return m.material.uniforms;
+    };
+    const beam = ray(V(0, 1, 0), 30, 4.5, [.75, .95, 1.5], 0), jet = ray(V(0, 1, 0), 9, 1.6, [.5, .5, 1.3], .5);
+    const disc = new THREE.Mesh(plane, mat(`uniform float time,power;varying vec2 vUv;
+#define OCT 3
+${NOISE}
+void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,.001);float n=fbm(vec3(d*3.,r*6.-time*.9));
+  float w=pow(.5+.5*sin(r*34.-time*3.+n*5.),3.),ring=exp(-pow((r-.36)*14.,2.));
+  gl_FragColor=vec4((vec3(.34,.5,1.3)*(w*.5+.15)*n*1.6+vec3(.7,.85,1.4)*ring*(.4+n))*smoothstep(1.,.35,r)*smoothstep(.05,.2,r)*power,1.);}`, { time: 0, power: 0 }, { ...add, side: THREE.DoubleSide }));
+    disc.rotation.x = Math.PI / 2; disc.scale.setScalar(17); disc.renderOrder = 2; g.add(disc);
+    g.rotation.set(.42, 0, -.38); g.visible = false; sol.root.add(g); g.beam = beam; g.parts = [beam, jet, disc.material.uniforms]; return g;
+  });
+  const glare = once(() => [flare([.72, .86, 1.25]), flare([1, .78, .55])]), blue = once(() => flare([.62, .8, 1.3]));
+  const supernova = {
+    title: 'Bételgeuse explose', T: 52, world: sol, spin: .35, look: V(), star: V(),
+    caps: [[0, 'Bételgeuse, l’épaule rouge d’Orion. Des centaines de fois plus large que le Soleil, et presque à court de carburant.'], [7, 'Un jour, son cœur de fer s’effondre sur lui-même. En moins d’une seconde.'],
+      [BOOM + .8, 'L’étoile explose. Pendant des semaines, elle brille autant que des centaines de millions de Soleils.'], [19.5, 'Ses restes filent à des milliers de km/s. Ils emportent l’oxygène et le calcium des mondes à venir : nous en sommes faits.'],
+      [NEAR + 1, 'Au centre, il reste une étoile à neutrons : plus lourde que le Soleil, pas plus large qu’une ville.'], [SKY + .8, 'Vue de la Terre, un simple point, mais aussi lumineux qu’une demi-Lune. On le verrait en plein jour pendant un an.'],
+      [45, 'Risque réel : aucun. Bételgeuse explosera sans doute d’ici 100 000 ans, mais à environ 700 années-lumière, elle est bien trop loin pour nous nuire.']],
+    shots: [[0, () => fly(-1, -1.9, .12, 78, .01)], [.1, () => fly(-1, -1.5, .16, 44, 12.5)], [BOOM, () => fly(-1, -1.25, .22, 215, 9)], [NEAR - 1.5, () => fly(-1, -.55, .26, 50, 8)],
+      [SKY, () => fly(EARTH, 1.42, -.06, 5.7, .01)], [SKY + .1, () => fly(EARTH, 1.3, .1, 5.7, 9)]],
+    begin() {
+      giant(); cloud(); threads(); pulsar(); glare(); blue();
+      this.star.copy(around(earth, 1.3, -.135)).negate(); // face à la caméra, juste au-dessus du bord de la Terre
+    },
+    run(s, ds, clock) {
+      const far = s < SKY, a = s - BOOM, star = giant(), fogs = cloud(), th = threads(), pu = pulsar(), [white, warm] = glare(), b = blue();
+      FX.dark = Math.max(smooth(SKY - .9, SKY - .05, s) * (far ? 1 : 0), far ? 0 : 1 - smooth(SKY, SKY + 1.4, s));
+      sol.belt.visible = false; SOL.forEach(o => { o.group.visible = !far; }); orbits(0); moon.hush = true;
+      /* Le cœur lâche : l'étoile frémit, se contracte à peine, puis la lumière perce */
+      const fall = smooth(9.5, BOOM - .6, s), crack = smooth(BOOM - 1.7, BOOM + .1, s);
+      star.visible = far && a < .5; star.scale.setScalar(10 * (1 + .012 * Math.sin(s * 1.3)) * (1 - .06 * fall) * (1 + 1.6 * smooth(0, .5, a))); star.rotation.y = s * .02;
+      star.material.uniforms.time.value = clock; star.material.uniforms.crack.value = crack; star.material.uniforms.power.value = .62 * (1 - .35 * fall * (1 - crack));
+      const on = far && a > 0, R = 9 + 68 * (1 - Math.exp(-Math.max(a, 0) * .2)), hot = 1 - smooth(1.2, 6.5, a), thin = smooth(NEAR - 1, NEAR + 5, s);
+      fogs.visible = th.visible = on;
+      fogs.scale.setScalar(R * 2.3); const f = fogs.material.uniforms; f.R.value = R; f.age.value = Math.max(a, 0); f.hot.value = hot; f.power.value = smooth(0, .7, a) * mix(.5, .85, hot) * mix(1, .3, thin);
+      th.u.R.value = R; th.u.hot.value = hot; th.u.t.value = smooth(.2, 2.5, a) * mix(.3, .5, hot);
+      if (far) {
+        white.at(this.look, a < 0 ? 46 : 60 + 130 * smooth(0, 2, a), a < 0 ? crack ** 5 * .5 : 3 * Math.exp(-a * 1.25)); warm.at(this.look, a < 0 ? 62 : 110, a < 0 ? .1 * (1 - fall * .5) : 1.1 * Math.exp(-a * .4));
+        calmFlash(a < 0 ? .1 * crack ** 5 : 1.4 * Math.exp(-a * 2.1)); FX.shake = a < 0 ? .006 * fall : .045 * Math.exp(-a * .7);
+      }
+      /* L'étoile à neutrons */
+      const born = on ? smooth(NEAR - 3, NEAR + 3, s) : 0; pu.visible = born > 0;
+      if (born) {
+        const w = clock * (calm ? .7 : 2.6), tip = .62; pu.beam.axis.value.set(Math.sin(tip) * Math.cos(w), Math.cos(tip), Math.sin(tip) * Math.sin(w));
+        pu.parts.forEach((u, i) => { u.time.value = clock % 3600; u.power.value = born * [.9, .45, .6][i]; });
+      }
+      b.at(this.look, 9, born * .9);
+      /* Vue de la Terre : le point se lève derrière elle, et éclaire sa nuit */
+      if (!far) {
+        const c = camera.position, to = V().subVectors(earth.pos, c), D = to.length(), k = to.normalize().dot(this.star), miss = D * Math.sqrt(Math.max(0, 1 - k * k)), up = k > 0 ? smooth(1, 1.05, miss) : 1;
+        const at = this.star.clone().multiplyScalar(900).add(c); white.at(at, 170, up * .9); warm.at(at, 34, up * 4);
+        eu().nova.value.set(...this.star.toArray(), 1.1 * smooth(SKY, SKY + 3, s));
+      }
+    },
+    end() { [giant(), cloud(), threads(), pulsar()].forEach(m => { m.visible = false; }); },
+  };
+
   /* ---------- Voyage à la lumière ----------
      Échelle réelle, planètes alignées. s -> distance : lent près des astres, très rapide entre eux */
   const HOLD = 4.5, LEG = 7.6, C = 299792.458 * KM, X = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => i ? SOL[i].el[0] * AU : 0), rk = i => SOL[i].km * KM;
@@ -350,7 +481,7 @@ void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,
     end() { c.setScale(0); },
   };
 
-  const all = { lumiere, asteroide, 'lune-brisee': lune, geante, nuit, trou, andromede };
+  const all = { lumiere, asteroide, 'lune-brisee': lune, geante, nuit, trou, andromede, supernova };
   Object.entries(all).forEach(([id, a]) => { a.id = id; a.reset = () => { reset(); moon.hush = false; }; });
   return all;
 };
