@@ -12,7 +12,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 
 ## Travailler
 - `npm test` avant chaque envoi (environ une minute). Tout envoi sur `main` est mis en ligne, **même si les tests GitHub échouent**.
-- Pas de compilation ni de dépendance au chargement : scripts classiques, dans l'ordre three → `worlds.js` → `scenes.js` → `app.js` → `installer.js`.
+- Pas de compilation ni de dépendance au chargement : scripts classiques, dans l'ordre three → `worlds.js` → `scenes.js` → `app.js` → `glass.js` → `installer.js`.
 - Chemins toujours relatifs : le site est servi dans un sous-dossier.
 - Fichier ajouté : le déclarer dans `sw.js` (`PAGE` pour le code, `FILES` pour le reste), sinon il manque hors ligne. Fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` modifié : augmenter `STATIC`.
 - Changement visuel : regarder des captures en 390×700, 740×360 et grand écran. `tests/aide.mjs` ouvre l'app et avance le temps avec `go(secondes)`.
@@ -24,6 +24,8 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Scènes** (`scenes.js`) : durée, phrases, plans de caméra, `begin/run/late/camera/end`. Ajouter un scénario : la scène, une carte `data-go` dans `index.html`, et son nom dans `tests/experiences.test.mjs`.
 - **Échelle réelle** : `AU` et `KM` convertissent les vraies distances ; ailleurs, tailles et distances sont compressées.
 - **Qualité** (`LEVELS`, `pacing` dans `app.js`) : automatique, sans réglage à l'écran. Six crans, retenus par monde et par scène, lisibles dans `html[data-quality]` (0 = maximum). Les tests simulent un appareil lent avec `window.cadence`.
+- **Verre liquide** : styles à la fin de `index.html`, comportement dans `glass.js`. Lentille au cran 0 (Chromium seulement), flou aux crans 1 et 2, panneau presque opaque ensuite. Le fond est assombri exprès : un test exige un contraste de 4,5 devant du blanc. Un nouveau panneau s'ajoute aux listes de sélecteurs de cette section.
+- **Menu ouvert** : la boucle est figée (`step`), l'image reste derrière le verre.
 - **Grandes lueurs** : les ajouter à `soft.scene`, dessinée en basse définition, plutôt qu'à la scène : des centaines de grands points transparents coûtent très cher sur téléphone.
 - **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
 

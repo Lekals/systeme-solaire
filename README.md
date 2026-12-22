@@ -25,6 +25,7 @@ Il n’y a ni compilation ni serveur : le dossier peut être publié tel quel su
 | `app.js` | Moteur : positions des planètes, shaders, caméra, navigation, lunes, comparateur |
 | `worlds.js` | Autres systèmes, galaxies, textes de la visite guidée |
 | `scenes.js` | Voyage à la lumière et scénarios |
+| `glass.js` | Verre liquide : lueur sous le doigt, bulle de l’astre choisi, bords qui courbent l’image |
 | `sw.js`, `installer.js`, `manifest.webmanifest` | Installation et mode hors ligne |
 
 Si un fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` change, augmentez le numéro de `STATIC` dans `sw.js`, sinon les appareils déjà installés gardent l’ancien.

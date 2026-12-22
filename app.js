@@ -868,11 +868,11 @@ function start(img) {
      Chaque monde et chaque scène garde son cran. Un cran : [finesse, lissage des bords, longueur des pas autour du trou noir] */
   const LEVELS = [[1, 4, 1], [.86, 2, 1], [.74, 2, 1.15], [.62, 2, 1.3], [.52, 0, 1.45], [.42, 0, 1.6]];
   const FLUID = 21, known = {}; // FLUID : durée moyenne acceptée, en ms (environ 48 images par seconde)
-  let level = matchMedia('(pointer:coarse)').matches ? 1 : 0, spot = '', limit = FLUID, times = [], spent = 0, skip = 0, steady = 0, hold = 6000, before = null;
+  let level = matchMedia('(pointer:coarse)').matches ? 1 : 0, spot = '', limit = FLUID, times = [], spent = 0, skip = 0, steady = 0, hold = 6000, before = null, wiped = false;
   function fit() {
     const [scale, samples, fine] = LEVELS[level], dpr = Math.max(.75, Math.min(devicePixelRatio || 1, 2) * scale);
     gl.setPixelRatio(dpr); gl.setSize(W, H, false); buffers(gl.domElement.width, gl.domElement.height, samples);
-    DPR.value = dpr; FINE.value = fine; html.dataset.quality = level;
+    DPR.value = dpr; FINE.value = fine; html.dataset.quality = level; wiped = true;
   }
   function settle(to = level) { times = []; spent = 0; skip = 300; if (to !== level) { level = to; steady = 0; fit(); } }
   /* À appeler avant de dessiner : changer la taille de l'image l'efface */
@@ -922,6 +922,9 @@ function start(img) {
   /* ---------- Boucle ---------- */
   let last = performance.now();
   function step(now) {
+    /* Menu ouvert : l'espace attend, figé derrière le verre. Le menu défile sans accroc et la qualité ne bouge pas. */
+    if (menu.open && !wiped) { last = now; settle(); requestAnimationFrame(step); return; }
+    wiped = false;
     const raw = now - last, dt = Math.min(.05, raw / 1000); last = now; clock += dt; idle += dt; pacing(raw);
     const ease = k => 1 - Math.exp(-dt * k);
 
