@@ -946,7 +946,7 @@ function start(img) {
     if (!ptr.delete(e.pointerId)) return;
     pinch = 0; if (ptr.size) return;
     canvas.classList.remove('drag');
-    if (e.type === 'pointerup' && moved <= 5) { if (tour || act || warp) return; const i = pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 30); if (world.duel) { if (i >= 0) { slot = pair.indexOf(i); versus(); } } else if (i >= 0 && i !== focus) goTo(i); else if (i < 0) learn(lesson.n); }
+    if (e.type === 'pointerup' && moved <= 5) { if (tour || act || warp || woke) return; const i = pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 30); if (world.duel) { if (i >= 0) { slot = pair.indexOf(i); versus(); } } else if (i >= 0 && i !== focus) goTo(i); else if (i < 0) learn(lesson.n); }
     else if (moved < 99 || !pinch) turn(clamp(vx, -40, 40) * 5, clamp(vy, -40, 40) * 3); // élan
     vx = vy = 0;
   };
@@ -997,6 +997,33 @@ function start(img) {
       put(dotB, pt.x, pt.y, r * (.6 + .9 * smooth(.15, 1, beat)), smooth(.12, .25, beat) * (1 - smooth(.35, 1, beat)));
     }
   }
+
+  /* ---------- Contemplation ----------
+     Sans aucun geste, l'interface s'efface ; le premier geste la ramène, sans rien déclencher d'autre qu'un mouvement de caméra.
+     Elle n'est que transparente (ni inert, ni visibility) : un lecteur d'écran la trouve toujours. */
+  const REST = { bare: 10, hint: 25, card: 45 }; // secondes sans geste ; plus long quand il y a un texte à lire
+  let still = 0, resting = false, held = false, woke = false, mouse = '';
+  function wake() {
+    still = 0; if (!resting) return false;
+    resting = false; html.classList.remove('resting'); html.classList.add('back'); return true;
+  }
+  function rest(dt) {
+    const busy = held || warp || flight || tour || act || world.duel || lesson.n >= 0 && lesson.n < 3; // le comparateur se lit : il reste affiché
+    if (busy) { wake(); return; }
+    still += dt; if (resting) return;
+    if (still > 1) html.classList.remove('back');
+    const card = $('#info'), read = card.classList.contains('on');
+    if (still < (read ? REST.card : $('#hint').classList.contains('on') ? REST.hint : REST.bare)) return;
+    if (read && card.classList.contains('more') || document.querySelector(':focus-visible')) return; // fiche dépliée, ou navigation au clavier
+    resting = true; html.classList.add('resting');
+  }
+  const early = { capture: true, passive: true };
+  addEventListener('pointerdown', () => { woke = wake(); held = true; }, early);
+  for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { held = false; still = 0; }, early);
+  addEventListener('pointermove', e => { const at = `${e.clientX},${e.clientY}`; if (at !== mouse) { mouse = at; wake(); } }, early); // le navigateur envoie aussi des mouvements sur place
+  for (const k of ['wheel', 'focusin']) addEventListener(k, wake, early);
+  addEventListener('click', e => { if (woke && e.detail) { e.stopPropagation(); e.preventDefault(); } woke = false; }, true); // on ne touche pas un bouton qu'on ne voyait pas
+  addEventListener('keydown', e => { if (wake() && e.key === 'Escape') e.stopImmediatePropagation(); }, true);
 
   function next(k) { // ordre de la barre, lunes visibles comprises
     const row = [...$('#picks').children].map(p => picks.indexOf(p)).filter(i => i >= 0 && !picks[i].hidden), at = row.indexOf(world.duel ? pair[slot] : focus);
@@ -1082,7 +1109,7 @@ function start(img) {
   let last = performance.now();
   function step(now) {
     /* Menu ouvert : l'espace attend, figé derrière le verre. Le menu défile sans accroc et la qualité ne bouge pas. */
-    if (menu.open && !wiped) { last = now; settle(); requestAnimationFrame(step); return; }
+    if (menu.open && !wiped) { last = now; still = 0; settle(); requestAnimationFrame(step); return; }
     wiped = false;
     const raw = now - last, dt = Math.min(.05, raw / 1000); last = now; clock += dt; idle += dt; pacing(raw);
     const ease = k => 1 - Math.exp(-dt * k);
@@ -1195,7 +1222,7 @@ function start(img) {
     camera.lookAt(target); camera.near = clamp(d * .08, 1e-6, .1); // plan proche adapté, pour frôler une Terre à sa vraie taille
     act?.camera?.(act.s);
     /* Recentre l'astre dans l'espace laissé libre par l'interface */
-    const open = focus >= 0 && !tour && !act, low = layout === 'low', small = layout === 'small';
+    const open = focus >= 0 && !tour && !act && !resting, low = layout === 'low', small = layout === 'small';
     const gx = !open || small ? 0 : low ? $('#info').offsetWidth / 2 : Math.min(180, W * .16);
     const gy = world.duel ? ($('#dock').offsetHeight + $('#versus').offsetHeight) / 2 - (low ? 22 : 34) : low ? 26 : small && open ? ($('#dock').offsetHeight + $('#info').offsetHeight) / 2 - 40 : act?.light ? 0 : open ? 40 : 34;
     ox = mix(ox, gx, ease(4)); oy = mix(oy, gy, ease(4));
@@ -1223,7 +1250,7 @@ function start(img) {
       const a = BODIES[focus].au, o = focus === EARTH ? BODIES[0].au : BODIES[EARTH].au;
       $('#far').textContent = `${num(Math.hypot(a.x - o.x, a.y - o.y, a.z - o.z) * 149.5979)} M km`;
     }
-    teach(dt); draw();
+    teach(dt); rest(dt); draw();
     requestAnimationFrame(step);
   }
 

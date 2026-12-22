@@ -32,6 +32,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Espace vivant** (`life.js`) : aurores (`aurora` dans `SOL`), boucles et éruptions du Soleil, comètes. Cachés pendant les scénarios et quand c'est trop petit ; `window.vivant()` donne leur état aux tests. Une éruption renforce les aurores. Vues du menu « Admirer » : `SHOWS` dans `app.js`.
 - **Comètes** : astres de `sol.bodies` placés après `SOL`, donc ignorés des scènes. Leur bouton n'apparaît que si on les visite ; elles sont cachées à l'échelle réelle. Ajouter une comète : `LIFE.COMETS`.
 - **Prise en main** (`LESSONS`, `teach` dans `app.js`) : trois gestes au premier lancement, retenus par `localStorage.gestes`. Elle bouge la caméra : les tests la coupent, sauf avec `open(s, { premier: true })`.
+- **Contemplation** (`rest`, `wake` dans `app.js`) : sans geste, `html.resting` efface l'interface après 10 s, 25 s avec un texte d'aide, 45 s avec une fiche ; jamais fiche dépliée, menu, prise en main, scène, comparateur ou focus clavier. Le toucher qui la ramène ne choisit rien. Un nouvel élément à l'écran est à ajouter au sélecteur `.resting` de `index.html`.
 - **Aspect d'une planète** : réglé par ses données dans `SOL` (`flat`, `gas`, `dust`, `turb`, `tone`, `dusk`, `air`, expliqués en tête de liste). Les ombres des lunes sur Jupiter et Saturne sont calculées (`occ`) ; pas celle de la Lune, trop fréquente à cause des distances compressées.
 - **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
 
