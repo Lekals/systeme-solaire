@@ -31,6 +31,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Objets de Messier** (`messier.js`) : une ligne par objet (données, texte, aspect). Mondes `messier` (Voie lactée) et `superamas` (galaxies, entre `groupe-local` et `univers`), à l'échelle vraie ; M31, M32, M33 et M110 sont dans `groupe-local`. Un seul dessin pour tous les repères, et deux « portraits » réutilisés : ne pas créer un dessin par objet.
 - **Espace vivant** (`life.js`) : aurores (`aurora` dans `SOL`), boucles et éruptions du Soleil, comètes. Cachés pendant les scénarios et quand c'est trop petit ; `window.vivant()` donne leur état aux tests. Une éruption renforce les aurores. Vues du menu « Admirer » : `SHOWS` dans `app.js`.
 - **Comètes** : astres de `sol.bodies` placés après `SOL`, donc ignorés des scènes. Leur bouton n'apparaît que si on les visite ; elles sont cachées à l'échelle réelle. Ajouter une comète : `LIFE.COMETS`.
+- **Prise en main** (`LESSONS`, `teach` dans `app.js`) : trois gestes au premier lancement, retenus par `localStorage.gestes`. Elle bouge la caméra : les tests la coupent, sauf avec `open(s, { premier: true })`.
 - **Aspect d'une planète** : réglé par ses données dans `SOL` (`flat`, `gas`, `dust`, `turb`, `tone`, `dusk`, `air`, expliqués en tête de liste). Les ombres des lunes sur Jupiter et Saturne sont calculées (`occ`) ; pas celle de la Lune, trop fréquente à cause des distances compressées.
 - **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
 

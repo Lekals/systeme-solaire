@@ -21,11 +21,12 @@ export async function site() {
     async close() { await browser.close(); server.closeAllConnections(); server.close(); } };
 }
 
-export async function open(s, { width = 480, height = 300, hash = '', context } = {}) {
+export async function open(s, { width = 480, height = 300, hash = '', context, premier = false } = {}) {
   const page = await (context || s.browser).newPage(context ? {} : { viewport: { width, height }, hasTouch: true, serviceWorkers: 'block' });
   if (context) await page.setViewportSize({ width, height });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && /shader|WebGLProgram/i.test(m.text())) errors.push(m.text().slice(0, 600)); });
+  if (!premier) await page.addInitScript(() => localStorage.setItem('gestes', 'vus')); // sinon la prise en main bouge la caméra
   await page.addInitScript(() => {
     let now = 0, queue = [], mute = false;
     window.requestAnimationFrame = f => queue.push(f); performance.now = () => now;
