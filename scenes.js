@@ -2,7 +2,7 @@
    Chaque scène : T (durée, s), caps [[instant, phrase]], shots [[instant, mouvement de caméra]],
    begin() / run(s, ds, clock) / late(…) après les lunes / camera(s) / end() */
 self.SCENES = c => {
-  const { THREE, SOL, sol, group, EARTH, AU, KM, FX, NOISE, mat, add, plane, facing, camera, fly, clamp, mix, smooth, calm } = c;
+  const { THREE, SOL, sol, group, EARTH, AU, KM, FX, NOISE, mat, add, plane, facing, camera, soft, fly, clamp, mix, smooth, calm } = c;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), U = v => ({ value: v }), TAU = Math.PI * 2, UP = V(0, 1, 0);
   const earth = SOL[EARTH], sun = SOL[0], MOON = SOL.findIndex(b => b.id === 'lune'), moon = SOL[MOON];
   const eu = () => earth.mesh.material.uniforms;
@@ -248,11 +248,17 @@ void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,
   const N = 26000, M = [900, 1500], E = [5, 6.5], RD = [22, 30];
   let G = null, cs = [], left = 0;
   const galaxies = once(() => {
-    const pts = dust(N, () => {}, `uniform float burst;void main(){vec4 v=modelViewMatrix*vec4(position,1.);float big=step(.86,seed.y);
-      vec3 k=mix(vec3(.42,.6,1.),vec3(1.,.72,.42),seed.x);k=mix(k,mix(vec3(.4,.62,1.),vec3(1.,.4,.55),step(.955,seed.y)),burst*big*step(seed.x,.55)*.7);
-      col=vec4(k,mix(.26+1.8*pow(seed.z,9.),.004+.013*seed.z,big)*(1.+burst*.5));gl_PointSize=mix(dot1(.16+.3*pow(seed.z,9.),-v.z),dot1(4.+7.*seed.z,-v.z),big);gl_Position=projectionMatrix*v;}`, { burst: U(0) }, group.root);
+    /* Les étoiles, nettes, et une sur sept en grande lueur floue, dessinée à part (soft) */
+    const burst = U(0), look = glow => `uniform float burst;void main(){vec4 v=modelViewMatrix*vec4(position,1.);
+      if(seed.y${glow ? '<' : '>='}.86){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+      vec3 k=mix(vec3(.42,.6,1.),vec3(1.,.72,.42),seed.x);
+      ${glow ? 'k=mix(k,mix(vec3(.4,.62,1.),vec3(1.,.4,.55),step(.955,seed.y)),burst*step(seed.x,.55)*.7);' : ''}
+      col=vec4(k,(${glow ? '.004+.013*seed.z' : '.26+1.8*pow(seed.z,9.)'})*(1.+burst*.5));
+      gl_PointSize=${glow ? 'clamp((4.+7.*seed.z)*px/max(-v.z,1e-4),1.,cap)' : 'dot1(.16+.3*pow(seed.z,9.),-v.z)'};gl_Position=projectionMatrix*v;}`;
+    const pts = dust(N, () => {}, look(false), { burst }, group.root), glow = dust(0, () => {}, 'uniform float cap;' + look(true), { burst, px: soft.px, cap: soft.cap }, soft.scene);
+    glow.geometry = pts.geometry;
     const cores = [0, 1].map(() => { const m = new THREE.Mesh(plane, mat(c.BULGE, {}, { ...add, depthTest: false })); m.visible = false; group.root.add(m); facing.push([group, m]); return m; });
-    return { pts, cores, p: pts.geometry.attributes.position, s: pts.geometry.attributes.seed, v: new Float32Array(N * 3) };
+    return { pts, glow, cores, p: pts.geometry.attributes.position, s: pts.geometry.attributes.seed, v: new Float32Array(N * 3) };
   });
   const TILT = [new THREE.Euler(.35, 0, .3), new THREE.Euler(-1.05, .3, .5)];
   function step(h) {
@@ -289,13 +295,13 @@ void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,
     },
     run(s, ds) {
       group.bodies.forEach(b => { b.group.visible = false; });
-      G.pts.visible = true; left = Math.min(left + ds, .08); let n = 0; while (left >= 1 / 60) { step(1 / 60); left -= 1 / 60; n++; }
+      G.pts.visible = G.glow.visible = true; left = Math.min(left + ds, .08); let n = 0; while (left >= 1 / 60) { step(1 / 60); left -= 1 / 60; n++; }
       if (n) G.p.needsUpdate = true;
       const near = Math.exp(-cs[0].p.distanceToSquared(cs[1].p) / 700); G.pts.u.burst.value = mix(G.pts.u.burst.value, near, .03);
       G.cores.forEach((m, i) => { m.visible = true; m.position.copy(cs[i].p); m.scale.setScalar(i ? 17 : 13); });
       this.look.lerpVectors(cs[0].p, cs[1].p, .6);
     },
-    end() { G.pts.visible = false; G.cores.forEach(m => { m.visible = false; }); group.bodies.forEach(b => { b.group.visible = true; }); },
+    end() { G.pts.visible = G.glow.visible = false; G.cores.forEach(m => { m.visible = false; }); group.bodies.forEach(b => { b.group.visible = true; }); },
   };
 
   /* ---------- Voyage à la lumière ----------

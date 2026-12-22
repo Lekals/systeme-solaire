@@ -34,7 +34,8 @@ export async function open(s, { width = 480, height = 300, hash = '', context } 
       const draw = P[k];
       P[k] = function (...a) { const v = mute && this.getParameter(this.VIEWPORT); if (!mute || v[2] === 1024 || v[2] === 2048) draw.apply(this, a); }; // textures calculées : toujours
     }
-    window.avance = s => { const n = Math.max(1, Math.round(s * 42)); for (let i = 0; i < n; i++) { mute = i < n - 1; now += 24; const q = queue; queue = []; q.forEach(f => f(now)); } };
+    window.cadence = () => 20; // durée simulée d'une image, en ms
+    window.avance = s => { const end = now + Math.max(.02, s) * 1000 - 1e-6; while (now < end) { const ms = window.cadence(); mute = now + ms < end; now += ms; const q = queue; queue = []; q.forEach(f => f(now)); } };
   });
   await page.goto(s.url + hash);
   await page.waitForFunction(() => document.querySelectorAll('#picks button').length >= 9, null, { timeout: 60000, polling: 200 });

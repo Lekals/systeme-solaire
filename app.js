@@ -274,7 +274,7 @@ void main(){
 /* ---------- Scène ---------- */
 function start(img) {
   const canvas = $('#scene');
-  const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const gl = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
   gl.outputColorSpace = THREE.LinearSRGBColorSpace; // les shaders gèrent eux-mêmes le gamma
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, .1, 4000);
   const sheets = {}, tex = n => {
@@ -287,7 +287,7 @@ function start(img) {
     vertexShader: VERT, fragmentShader: frag,
     uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])), ...extra,
   });
-  const ball = new THREE.SphereGeometry(1, 96, 64), add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const ball = new THREE.SphereGeometry(1, 96, 64), pebble = new THREE.SphereGeometry(1, 40, 26), add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 
   /* Passes plein écran */
   const lens = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false;
@@ -296,13 +296,21 @@ function start(img) {
   const blit = (m, to, clear = true) => { quad.material = m; gl.autoClear = clear; gl.setRenderTarget(to); gl.render(quad, lens); gl.autoClear = true; };
   const down = pass(DOWN, { map: null, px: new THREE.Vector2(), first: 0 }), upp = pass(UP, { map: null, px: new THREE.Vector2() }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
   const final = pass(FINAL, { map: null, bloom: null, time: 0, warp: 0, gloom: 1, flash: 0 });
+  /* Grandes lueurs floues : dessinées à part en basse définition, puis étirées sur l'image. L'œil n'y perd rien, le téléphone y gagne beaucoup */
+  const soft = { scene: new THREE.Scene(), to: null, px: { value: 1 }, cap: { value: 45 } };
+  const veil = new THREE.Mesh(quad.geometry, pass('uniform sampler2D map;varying vec2 vUv;void main(){gl_FragColor=vec4(texture2D(map,vUv).rgb,1.);}', { map: null }, add));
+  veil.frustumCulled = veil.visible = false; veil.renderOrder = 2; scene.add(veil);
   let hdr = null, mips = [];
-  function buffers(w, h) {
-    [hdr, ...mips].forEach(b => b?.dispose());
-    hdr = buffer(w, h, { depthBuffer: true, samples: 4 }); mips = [];
+  function buffers(w, h, samples) {
+    [hdr, soft.to, ...mips].forEach(b => b?.dispose());
+    hdr = buffer(w, h, { depthBuffer: true, samples }); mips = [];
+    const k = Math.min(.5, 360 / H); soft.to = buffer(Math.ceil(W * k), Math.ceil(H * k)); veil.material.uniforms.map.value = soft.to.texture;
+    soft.px.value = soft.to.height / (2 * Math.tan(20 * RAD)); soft.cap.value = 90 * k / Math.min(devicePixelRatio || 1, 2);
     for (let i = 0; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); mips.push(buffer(w, h)); }
   }
   function draw() {
+    veil.visible = soft.scene.children.some(m => m.visible);
+    if (veil.visible) { gl.setRenderTarget(soft.to); gl.render(soft.scene, camera); }
     gl.setRenderTarget(hdr); gl.render(scene, camera);
     mips.forEach((m, i) => { const src = i ? mips[i - 1] : hdr; down.uniforms.map.value = src.texture; down.uniforms.px.value.set(1 / src.width, 1 / src.height); down.uniforms.first.value = i ? 0 : 1; blit(down, m); });
     for (let i = mips.length - 1; i; i--) { upp.uniforms.map.value = mips[i].texture; upp.uniforms.px.value.set(1 / mips[i].width, 1 / mips[i].height); blit(upp, mips[i - 1], false); }
@@ -317,18 +325,19 @@ function start(img) {
   sky.scale.setScalar(2000); sky.rotation.copy(tiltSky); sky.renderOrder = -2; scene.add(sky);
 
   const FX = { px: { value: 1 }, flash: 0, shake: 0, blur: 0 };
+  const DPR = { value: 1 }, FINE = { value: 1 }; // DPR : pixels par point ; FINE : longueur des pas le long d'un rayon de lumière
   const clouds = [], REAL = { value: 0 }; // REAL : 0 = échelle adaptée, 1 = échelle réelle
   const STRETCH = `uniform float real;float stretch(float r){return exp(mix(log(r),log(${AU.toFixed(3)}*pow(r/26.,${(1 / .42).toFixed(5)})),real));}`;
   const cloud = (n, fill, vert, frag, parent = scene) => {
     const p = new Float32Array(n * 3), s = new Float32Array(n * 3), g = new THREE.BufferGeometry();
     for (let i = 0; i < n; i++) fill(p, s, i * 3);
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('seed', new THREE.BufferAttribute(s, 3));
-    const m = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: { time: { value: 0 }, dpr: { value: 1 }, gain: { value: 1 }, real: REAL }, ...add });
+    const m = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: { time: { value: 0 }, dpr: DPR, gain: { value: 1 }, real: REAL }, ...add });
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = -1; parent.add(pts); clouds.push(m.uniforms);
     return m.uniforms;
   };
   const sv = new THREE.Vector3();
-  const stars = cloud(5200, (p, s, i) => {
+  cloud(5200, (p, s, i) => {
     const flat = Math.random() < .5, z = flat ? clamp((Math.random() + Math.random() + Math.random() - 1.5) * .36, -1, 1) : Math.random() * 2 - 1, a = Math.random() * TAU, r = Math.sqrt(1 - z * z) * 1500;
     sv.set(r * Math.cos(a), z * 1500, r * Math.sin(a)).applyEuler(tiltSky).toArray(p, i);
     s[i] = Math.pow(Math.random(), 9); s[i + 1] = Math.random() * TAU; s[i + 2] = Math.random();
@@ -365,6 +374,7 @@ function start(img) {
   const circle = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 160 }, (_, i) => new THREE.Vector3(Math.cos(i / 160 * TAU), 0, -Math.sin(i / 160 * TAU))));
   const facing = []; // plans toujours tournés vers la caméra
   const holeSky = () => ({ sky: galaxy.texture, at: new THREE.Vector3(), sun: new THREE.Vector4(0, 0, 0, 0), inv: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(tiltSky).invert()) });
+  const holeMat = unit => { const m = mat(SH.HOLE, { ...holeSky(), time: 0, unit }, { transparent: true, depthWrite: false }); m.uniforms.fine = FINE; return m; };
   const bakes = {};
   const planet = (u, defines = { BUMP: 1 }) => mat(PLANET, { lit: 1, heat: 0, ...u }, { defines });
   function bake(b) {
@@ -394,7 +404,7 @@ function start(img) {
       b.mesh = new THREE.Mesh(plane, mat(SH.DOT, { tint: rgb(b.tint), hot: 0, hole: b.hole ? 1 : 0, time: 0 }, { ...add, depthTest: false }));
       b.mesh.scale.setScalar(8); b.mesh.renderOrder = 2; facing.push([w, b.mesh]);
     } else if (b.hole) {
-      b.mesh = new THREE.Mesh(plane, mat(SH.HOLE, { ...holeSky(), time: 0, unit: 1.35 }, { transparent: true, depthWrite: false }));
+      b.mesh = new THREE.Mesh(plane, holeMat(1.35));
       b.mesh.scale.setScalar(44); facing.push([w, b.mesh]);
     } else if (b.star) {
       const hue = vec4(b.hue || [1, 1, 1, 0]);
@@ -482,7 +492,6 @@ function start(img) {
     }
     bulge = new THREE.Mesh(plane, mat(SH.BULGE, {}, { ...add, depthTest: false })); bulge.scale.set(74, 44, 1); bulge.renderOrder = -1; root.add(bulge);
     cloud(60000, VOIE.star, SH.STARV, SH.STARF, root); cloud(7000, VOIE.local, SH.STARV, SH.STARF, root); cloud(320, VOIE.nebula, SH.NEBV, SH.NEBF, root);
-    clouds.forEach(u => { u.dpr.value = stars.dpr.value; });
   }
   /* Textures 4K : chargées à l'approche d'un astre, libérées au départ */
   const HD = { list: [], id: 0, ready: null };
@@ -647,7 +656,7 @@ function start(img) {
   let act = null;
   const setScale = k => { real.k = REAL.value = sol.real = k; real.on = !!k; };
   const SCENES = self.SCENES({ THREE, SOL, sol, group: WORLDS.find(w => w.group), EARTH, AU, KM, FX, NOISE, BULGE: SH.BULGE, mat, add, plane, facing, camera, clamp, mix, smooth, calm, tex, planet, setScale, goal, fly: (...a) => fly(...a),
-    hole: () => mat(SH.HOLE, { ...holeSky(), time: 0, unit: 1 }, { transparent: true, depthWrite: false }) });
+    soft, hole: () => holeMat(1) });
   function setBars(n) { $('#steps').replaceChildren(...Array.from({ length: n }, () => { const s = document.createElement('span'); s.append(document.createElement('i')); return s; })); return [...$('#steps').querySelectorAll('i')]; }
   const speak = text => { const say = $('#say'); say.classList.remove('in'); void say.offsetWidth; tell(say, text); say.classList.add('in'); };
   const setTplay = (on, end) => { $('#tplay path').setAttribute('d', end ? AGAIN : on ? PAUSE : PLAY); $('#tplay').ariaLabel = end ? 'Rejouer' : on ? 'Mettre en pause' : 'Reprendre'; };
@@ -854,29 +863,55 @@ function start(img) {
     else if (e.key === '-') zoom(1.25);
   });
 
+  /* ---------- Qualité automatique ----------
+     On mesure la durée des images. Trop longues : on baisse d'un ou plusieurs crans. Confortables assez longtemps : on remonte.
+     Chaque monde et chaque scène garde son cran. Un cran : [finesse, lissage des bords, longueur des pas autour du trou noir] */
+  const LEVELS = [[1, 4, 1], [.86, 2, 1], [.74, 2, 1.15], [.62, 2, 1.3], [.52, 0, 1.45], [.42, 0, 1.6]];
+  const FLUID = 21, known = {}; // FLUID : durée moyenne acceptée, en ms (environ 48 images par seconde)
+  let level = matchMedia('(pointer:coarse)').matches ? 1 : 0, spot = '', limit = FLUID, times = [], spent = 0, skip = 0, steady = 0, hold = 6000, before = null;
+  function fit() {
+    const [scale, samples, fine] = LEVELS[level], dpr = Math.max(.75, Math.min(devicePixelRatio || 1, 2) * scale);
+    gl.setPixelRatio(dpr); gl.setSize(W, H, false); buffers(gl.domElement.width, gl.domElement.height, samples);
+    DPR.value = dpr; FINE.value = fine; html.dataset.quality = level;
+  }
+  function settle(to = level) { times = []; spent = 0; skip = 300; if (to !== level) { level = to; steady = 0; fit(); } }
+  /* À appeler avant de dessiner : changer la taille de l'image l'efface */
+  function pacing(ms) {
+    const here = act?.id || world.id;
+    if (here !== spot) {
+      known[spot] = level; spot = here; steady = 0; hold = 6000; before = null;
+      if (limit < 36 || limit > 44) limit = FLUID; // sinon l'écran est bridé à 30 images par seconde (économie d'énergie)
+      settle(known[here]);
+    }
+    if (ms > 1000 || clock < 2 || warp || document.hidden) return settle();
+    if (skip > 0) { skip -= ms; return; }
+    times.push(ms); spent += ms; if (spent < 700 || times.length < 8) return;
+    const n = Math.floor(times.length * .9), mean = times.sort((a, b) => a - b).slice(0, n).reduce((a, b) => a + b) / n; // sans les accrocs isolés
+    if (mean < 19) limit = FLUID;
+    if (mean <= limit) {
+      steady += spent; before = null; times = []; spent = 0;
+      if (level && steady > hold && !flight) settle(level - 1);
+    } else if (level < LEVELS.length - 1) {
+      before ??= { level, mean }; hold = Math.min(hold * 2, 240000);
+      settle(Math.min(LEVELS.length - 1, level + (mean > limit * 3 ? 3 : mean > limit * 1.8 ? 2 : 1)));
+    } else if (before && mean > before.mean * .85) { limit = mean * 1.2; settle(before.level); before = null; } // baisser n'a rien changé : autant rester beau
+    else settle();
+  }
+
   /* Trois mises en page : large, small (portrait), low (téléphone en paysage) */
-  let layout = '', sharp = 1, slow = 0, frames = 0;
+  let layout = '';
   function resize() {
     const before = focus < 0 ? homeDist() : viewDist(BODIES[focus]);
     W = innerWidth; H = innerHeight;
     layout = H <= 520 && W > H * 1.2 ? 'low' : W <= 760 ? 'small' : 'large';
     html.dataset.layout = layout;
-    const dpr = Math.max(.75, Math.min(devicePixelRatio || 1, 2) * sharp);
-    gl.setPixelRatio(dpr); gl.setSize(W, H, false); buffers(gl.domElement.width, gl.domElement.height);
-    camera.aspect = W / H; clouds.forEach(u => { u.dpr.value = dpr; });
+    fit(); camera.aspect = W / H;
     goal.d *= (focus < 0 ? homeDist() : viewDist(BODIES[focus])) / before; // garde le zoom choisi quand l'écran pivote
     labels.forEach((l, i) => { BODIES[i].w = 0; });
     html.style.setProperty('--dock', `${$('#dock').offsetHeight}px`);
     if (focus >= 0) picks[focus].scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   addEventListener('resize', resize); build(sol); sol.root.visible = true; dock(); resize(); goal.d = homeDist();
-  /* Si l'appareil peine, on baisse la finesse plutôt que la fluidité */
-  function pacing(ms) {
-    if (ms > 250 || clock < 2 || document.hidden) return;
-    slow += ms; if (++frames < 45) return;
-    if (slow / frames > 25 && sharp > .5) { sharp *= .82; resize(); }
-    slow = frames = 0;
-  }
   const full = $('#full');
   if (document.fullscreenEnabled) {
     full.hidden = false;
@@ -887,7 +922,7 @@ function start(img) {
   /* ---------- Boucle ---------- */
   let last = performance.now();
   function step(now) {
-    const raw = now - last, dt = Math.min(.05, raw / 1000); last = now; clock += dt; idle += dt;
+    const raw = now - last, dt = Math.min(.05, raw / 1000); last = now; clock += dt; idle += dt; pacing(raw);
     const ease = k => 1 - Math.exp(-dt * k);
 
     /* Temps */
@@ -1003,6 +1038,7 @@ function start(img) {
     [...BODIES.keys()].sort((a, b) => (b === hover) - (a === hover) || BODIES[b].R - BODIES[a].R).forEach(i => {
       const b = BODIES[i], el = labels[i], r = b.R * b.s * pxPer(b.pos); screen(b.pos, pt);
       b.w ||= el.offsetWidth;
+      if (b.mesh.geometry === ball || b.mesh.geometry === pebble) { const g = r > 60 ? ball : pebble; b.mesh.geometry = g; if (b.halo) b.halo.geometry = g; } // de loin, une sphère plus simple suffit
       const x = pt.x - b.w / 2, y = pt.y + r * (b.ring ? 1.25 : 1) + 5;
       let on = pt.ok && !b.mute && !warp && b.group.visible && (b.of == null || b.of === family()) && (!act || i === act.aim) && (!world.duel || r < 7) && ((focus < 0 || (b.dot || real.on || b.of != null) && i !== focus && !(open && !small && pt.x > W * .58)) && !(flight && flight.k < .6) || i === hover);
       if (on && i !== hover) on = !boxes.some(q => x < q[0] + q[2] && x + b.w > q[0] && y < q[1] + 21 && y + 21 > q[1]);
@@ -1016,7 +1052,7 @@ function start(img) {
       const a = BODIES[focus].au, o = focus === EARTH ? BODIES[0].au : BODIES[EARTH].au;
       $('#far').textContent = `${num(Math.hypot(a.x - o.x, a.y - o.y, a.z - o.z) * 149.5979)} M km`;
     }
-    draw(); pacing(raw);
+    draw();
     requestAnimationFrame(step);
   }
 
