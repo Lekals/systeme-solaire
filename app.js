@@ -103,7 +103,7 @@ async function loadImage(name) {
 }
 const fail = msg => { $('#load').classList.remove('off'); $('#load').textContent = msg; };
 
-if (!self.THREE || !self.VOIE) fail('Le moteur 3D n’a pas pu se charger. Vérifiez votre connexion, puis rechargez la page.');
+if (!self.THREE || !self.VOIE || !self.MESSIER) fail('Le moteur 3D n’a pas pu se charger. Vérifiez votre connexion, puis rechargez la page.');
 else Promise.all(NAMES.map(loadImage)).then(l => start(Object.fromEntries(l))).catch(e => {
   console.error(e);
   fail(/WebGL/i.test(e.message) ? 'La 3D (WebGL) est désactivée dans ce navigateur. Activez-la, puis rechargez la page.' : 'Le chargement a échoué. Rechargez la page pour réessayer.');
@@ -394,13 +394,15 @@ function start(img) {
     if (w.galaxy) buildGalaxy(w.root);
     if (w.cosmos) buildCosmos(w.root);
     if (w.group) buildDwarfs(w.root);
+    if (w.catalogue) w.sights = MESSIER.create({ THREE, NOISE, mat, pass, buffer, blit, add, plane, facing, DPR, px: FX.px }, w);
     w.bodies.forEach((b, i) => {
     const g = b.group = new THREE.Group(); w.root.add(g);
     b.au = { x: 0, y: 0, z: 0 }; b.pos = g.position; b.lon = 0; b.k = 1;
     if (b.at) b.pos.set(...b.at); if (w.duel) b.pos.set(...w.at);
     g.rotation.z = -(b.tilt || 0) * RAD;
     const axis = new THREE.Vector3(0, 1, 0).applyEuler(g.rotation);
-    if (b.gal) { b.mesh = new THREE.Group(); b.disc ? island(b, w) : haze(b, w); } else if (b.dot) {
+    if (b.messier) b.mesh = new THREE.Group(); // dessiné par messier.js
+    else if (b.gal) { b.mesh = new THREE.Group(); b.disc ? island(b, w) : haze(b, w); } else if (b.dot) {
       b.mesh = new THREE.Mesh(plane, mat(SH.DOT, { tint: rgb(b.tint), hot: 0, hole: b.hole ? 1 : 0, time: 0 }, { ...add, depthTest: false }));
       b.mesh.scale.setScalar(8); b.mesh.renderOrder = 2; facing.push([w, b.mesh]);
     } else if (b.hole) {
@@ -469,7 +471,7 @@ function start(img) {
   }
   function haze(b, w) {
     const g = new THREE.Group(); g.scale.setScalar(b.R / 60); g.rotation.set(.5, .7, .3); b.mesh.add(g);
-    b.pts = cloud(5000, VOIE.blob, SH.STARV, SH.STARF, g);
+    b.pts = cloud(b.smooth ? 2500 : 5000, b.smooth ? VOIE.smooth : VOIE.blob, SH.STARV, SH.STARF, g);
     const c = new THREE.Mesh(plane, mat(SH.BULGE, {}, { ...add, depthTest: false })); c.scale.setScalar(b.R * 1.7); b.mesh.add(c); facing.push([w, c]);
   }
   function buildDwarfs(root) {
@@ -483,8 +485,10 @@ function start(img) {
   }
 
   /* La galaxie : disque calculé une fois, empilé en couches, plus 60 000 étoiles et des nébuleuses */
-  let bulge = null;
-  function buildGalaxy(root) {
+  let bulge = null, spiral = null, quiet = 1; // spiral : le même dessin sert à la Voie lactée et aux objets de Messier
+  function buildGalaxy(home) {
+    if (spiral) return;
+    const root = spiral = new THREE.Group(); home.add(root);
     const disc = buffer(2048, 2048), job = pass(SH.DISC, { seed: 0, barK: 1, blue: .5, coreK: 1 }); blit(job, disc); job.dispose();
     for (const [y, gain] of [[-.8, .3], [0, .5], [.8, .3]]) {
       const m = new THREE.Mesh(plane, mat(SH.LAYER, { map: disc.texture, gain }, { ...add, side: THREE.DoubleSide }));
@@ -523,7 +527,8 @@ function start(img) {
       return [p, dot];
     };
     const up = WORLDS.find(w => w.id === world.parent);
-    if (up) button(up === sol ? 'Retour' : up.cosmos ? 'Univers' : up.name, up.cosmos ? 'cosmos' : up.group ? 'group' : up === sol ? 'home' : 'spiral', 34)[0].onclick = leave;
+    if (up) button(up === sol ? 'Retour' : up.cosmos ? 'Univers' : up.tag || up.name, up.cosmos ? 'cosmos' : up.group || up.region ? 'group' : up === sol ? 'home' : 'spiral', 34)[0].onclick = leave;
+    if (world.atlas) button('Messier', 'atlas', 34)[0].onclick = () => openMenu(true);
     const made = []; picks = BODIES.map((b, i) => {
       const [p, dot] = button(b.short || b.name, b.ring ? 'ring' : b.hole ? 'hole' : b.star || b.dot ? 'sun' : '', b.thumb);
       if (b.of != null) { let q = made[b.of]; while (q.nextSibling?.classList.contains('moon')) q = q.nextSibling; q.after(p); p.classList.add('moon'); p.hidden = true; }
@@ -570,7 +575,7 @@ function start(img) {
   const homeDist = () => world.duel ? 11 + Math.max(24 / (.364 * camera.aspect), (layout === 'low' ? 15 : 13.5) / .24) : world.dist * clamp(1.3 / camera.aspect, 1, 1.667) * (H <= 520 && W > H * 1.2 ? .86 : 1);
   /* Facteur de rétrécissement d'un astre à l'échelle réelle */
   const real = { on: false, k: 0 }, shrink = (b, k) => b.km && k ? Math.pow(b.km * KM / b.R, k) : 1;
-  const viewDist = b => (b.gal ? b.R * 4.2 : b.dot ? 24 : b.view || b.R * (b.ring ? 8.6 : b.star ? 6 : 5.4) * shrink(b, real.on ? 1 : 0)) * Math.max(1, .95 / camera.aspect);
+  const viewDist = b => (b.messier ? b.view : b.gal ? b.R * 4.2 : b.dot ? 24 : b.view || b.R * (b.ring ? 8.6 : b.star ? 6 : 5.4) * shrink(b, real.on ? 1 : 0)) * Math.max(1, .95 / camera.aspect);
   const place = () => focus < 0 ? act?.look || home : BODIES[focus].pos;
   const frameGoal = () => { const b = BODIES[focus]; return !b ? 0 : b.el ? b.lon : b.of != null ? SOL[b.of].lon : 0; };
   const family = () => world === sol && focus >= 0 ? BODIES[focus].of ?? focus : -1;
@@ -597,7 +602,7 @@ function start(img) {
       if (saved === null) { if (sliderGoal > slow) { saved = sliderGoal; sliderGoal = slow; } } // le temps ralentit à l'approche
       else sliderGoal = Math.min(saved, slow);
     }
-    fly(i, b.el || b.of != null ? Math.PI - .85 : world.galaxy && !b.hole ? -1.95 : cam.th + frame, b.ring ? .3 : b.dot ? b.hole || b.gal ? .5 : .24 : b.hole ? .13 : .16, viewDist(b), b.dot ? 2 : real.on ? 5 : 2.4);
+    fly(i, b.from ? b.from[0] : b.el || b.of != null ? Math.PI - .85 : world.galaxy && !b.hole ? -1.95 : cam.th + frame, b.from ? b.from[1] : b.ring ? .3 : b.dot ? b.hole || b.gal ? .5 : .24 : b.hole ? .13 : .16, viewDist(b), b.dot ? 2 : real.on ? 5 : 2.4);
     hint(); if (tour) return;
     const el = $('#info'), row = (k, v, id) => {
       const d = document.createElement('div'), dd = tell(document.createElement('dd'), v); d.className = /^(Distance|Voyager|Sa lumière|Si la|Étoiles|Diamètre visible|Galaxies|Longueur)/.test(k) && world.map || k.startsWith('Si la') ? 'wide' : '';
@@ -605,7 +610,7 @@ function start(img) {
     };
     tell(el.querySelector('h2'), b.name.replace(/-/g, '\u2011')).classList.toggle('long', b.name.length > 8); tell(el.querySelector('p'), b.text);
     el.querySelector('dl').replaceChildren(...(real.on ? marble(b, i) : b.facts).map(([k, v]) => row(k, v)), ...(world === sol && b.of == null ? [row(i === EARTH ? 'Du Soleil' : 'De la Terre', '', 'far')] : []));
-    $('#note').hidden = !b.imagined && !b.paint && b.paint !== 0; tell($('#note'), b.imagined ? 'Aspect imaginé : personne ne l’a encore vue de près.' : 'Surface dessinée d’après les photos des sondes.'); $('#enter').hidden = !b.to; if (b.to) tell($('#enter'), b.enter);
+    $('#note').hidden = !b.note && !b.imagined && !b.paint && b.paint !== 0; tell($('#note'), b.note || (b.imagined ? 'Aspect imaginé : personne ne l’a encore vue de près.' : 'Surface dessinée d’après les photos des sondes.')); $('#enter').hidden = !b.to; if (b.to) tell($('#enter'), b.enter);
     el.scrollTop = 0; el.classList.add('on');
     picks[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   }
@@ -619,7 +624,8 @@ function start(img) {
     return [['Si la Terre était une bille de 1 cm', i === EARTH ? 'Le Soleil ferait 1,1 m de large' : `${i ? 'Elle' : 'Il'} ferait ${len(size)}${i ? '' : ' de large'}`],
       ...(b.of != null ? [[`Et la distance à ${the(SOL[b.of].name)}`, `${num(m, 1)} m`]] : i ? [['Et la distance au Soleil', m < 1000 ? `${Math.round(m)} m` : `${num(m / 1000, 1)} km`], ['Trajet réel de la lumière', time]] : [['L’étoile suivante serait à', '31 500 km']])];
   }
-  function hint() { const h = $('#hint'), on = real.on && focus < 0 && !tour && !act && !warp; h.classList.toggle('on', on); }
+  const TRUE = $('#hint').textContent;
+  function hint() { const h = $('#hint'), on = real.on && focus < 0 && !tour && !act && !warp; const far = world.catalogue && focus < 0 && !tour && !act && !warp; h.classList.toggle('on', !!(on || far)); if (far) MESSIER.legend(h, world.id); else if (on) tell(h, TRUE); h.classList.toggle('key', !!far); }
   function setReal(on) {
     if (on === real.on || on && world !== sol) return;
     real.on = on; $('#real').ariaPressed = on;
@@ -631,7 +637,7 @@ function start(img) {
 
   /* ---------- Voyages entre les mondes ---------- */
   let warp = null, tour = null;
-  const rank = w => w.cosmos ? 3 : w.group ? 2 : w.galaxy ? 1 : 0;
+  const rank = w => w.cosmos ? 4 : w.region ? 3 : w.group ? 2 : w.galaxy ? 1 : 0;
   /* mid : ce qu'il faut faire au plus sombre, même sans changer de monde */
   function travel(id, then, mid) {
     const to = WORLDS.find(w => w.id === id);
@@ -643,11 +649,11 @@ function start(img) {
   function show(to) {
     const from = world;
     blur(); HD.id++; HD.ready = null; flight = null; focus = hover = -1; frame = 0; saved = null; jump = null; ptr.clear();
-    from.root.visible = false; world = to; BODIES = to.bodies; build(to); to.root.visible = true;
+    from.root.visible = false; world = to; BODIES = to.bodies; build(to); to.root.visible = true; if (to.galaxy) to.root.add(spiral);
     sky.visible = !to.map || !!to.duel; home.set(...(to.at || [0, 0, 0]));
     real.on = false; real.k = REAL.value = sol.real = 0; $('#real').ariaPressed = false;
     slider = sliderGoal = to.pace; $('#speed').value = slider; showRate(); dock();
-    const back = BODIES.find(b => b.to === from.id), ph = to.ph || .5, th = to.th ?? -1.2;
+    const back = BODIES.find(b => b.to === from.id || from.id === 'messier' && b.to === 'voie-lactee'), ph = to.ph || .5, th = to.th ?? -1.2;
     if (back) { target.copy(back.pos); Object.assign(cam, { th: to.galaxy ? -1.75 : th - .5, ph: .4, d: back.gal ? back.R * 1.6 : 7 }); fly(-1, to.galaxy ? -1.9 : th, ph, homeDist(), 3.4); }
     else { target.copy(home); Object.assign(cam, { th, ph, d: homeDist() }); Object.assign(goal, cam); fly(-1, th, ph, homeDist(), .01); }
   }
@@ -724,12 +730,16 @@ function start(img) {
 
   /* ---------- Menu des expériences ---------- */
   const menu = $('#menu');
-  $('#explore').onclick = () => { if (!warp) { menu.showModal(); menu.scrollTop = 0; } };
+  function openMenu(atlas) { if (warp) return; if (atlas) MESSIER.atlas($('#atlas')); menu.classList.toggle('list', atlas); menu.showModal(); menu.scrollTop = 0; }
+  $('#explore').onclick = () => openMenu(false);
+  /* Va à un objet de Messier, dans le monde où il se trouve */
+  function seek(id) { const [w, i] = MESSIER.where(id); if (world.id === w) { if (i !== focus) goTo(i); } else travel(w, () => goTo(i)); }
   menu.onclick = e => {
     if (e.target === menu || e.target.closest('#shut')) return menu.close();
     const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return;
     menu.close();
-    if (go === 'visite') startTour(); else if (go === 'comparer') travel('comparer');
+    if (go === 'visite') startTour(); else if (go === 'comparer' || go === 'messier') travel(go);
+    else if (MESSIER.where(go)) seek(go);
     else if (go === 'reelle') world === sol ? setReal(true) : travel(sol.id, () => setReal(true));
     else startAct(go);
   };
@@ -786,7 +796,7 @@ function start(img) {
       if (flight) return;
       const max = world.dist * 1.9 * clamp(1.3 / camera.aspect, 1, 1.667);
       if (f > 1 && goal.d * f > max && world.parent && !tour) return leave(); // reculer encore mène à la galaxie
-      goal.d = clamp(goal.d * f, real.on ? .06 : world.dist * .13, max);
+      goal.d = clamp(goal.d * f, real.on ? .06 : world.dist * (world.near || .13), max);
     }
     else {
       const b = BODIES[focus], out = real.on ? homeDist() * .6 : viewDist(b) * 3.2, low = b.hole ? 14 : b.gal ? b.R * 1.4 : b.dot ? 5 : b.R * 1.7 * shrink(b, real.on ? 1 : 0);
@@ -943,7 +953,13 @@ function start(img) {
     if (real.k !== +real.on) { real.k = clamp(real.k + (real.on ? 1 : -1) * dt / 3, 0, 1); REAL.value = sol.real = smooth(0, 1, real.k); }
     const far = smooth(35, 150, cam.d), turnRate = act ? act.play ? act.spin || 0 : 0 : pace * Math.pow(speedOf(slider), .25);
     if (world.duel) poseDuel(calm ? 1 : ease(5));
+    world.sights?.update(focus, hover, clock, camera, dt);
+    if (world.galaxy) { // la galaxie s'assombrit derrière un objet de Messier
+      quiet = mix(quiet, BODIES[focus]?.messier ? .3 : 1, ease(2.5));
+      spiral.children.forEach(m => { const g = m.material.uniforms.gain; if (g) g.value = (m.gain ??= g.value) * quiet; });
+    }
     BODIES.forEach((b, i) => {
+      if (b.messier) { b.s = Math.max(Math.min(1, 9 / (b.R * pxPer(b.pos))), i === focus ? 1 : 0); return; }
       if (b.gal) { b.pts.gain.value = clamp(b.R * pxPer(b.pos) / 260, .03, .9); b.k = b.s = 1; return; }
       if (b.dot) {
         b.k = camera.position.distanceTo(b.pos) * .0095 * (i === hover || i === focus ? 1.25 : 1); b.s = b.k; b.group.scale.setScalar(b.k);
@@ -1019,7 +1035,7 @@ function start(img) {
       const h = w.k < .5 ? w.k * 2 : 2 - w.k * 2, e = h * h * (3 - 2 * h);
       if (!calm) { d *= Math.exp(w.way * (w.done ? -1 : 1) * h * h * 1.5); final.uniforms.warp.value = e; }
       final.uniforms.gloom.value = 1 - Math.pow(h, 5);
-      if (w.k === 1) { warp = null; w.then?.(); }
+      if (w.k === 1) { warp = null; w.then?.(); if (world.catalogue) hint(); }
     }
     if (act) { act.lens = mix(act.lens || 1, act.zoom || 1, ease(8)); d *= act.lens * clamp(Math.pow(1 / camera.aspect, .85), 1, 1.6); }
     camera.position.set(target.x + d * Math.cos(ph) * Math.cos(th), target.y + d * Math.sin(ph), target.z - d * Math.cos(ph) * Math.sin(th));
@@ -1038,12 +1054,12 @@ function start(img) {
 
     /* Étiquettes, sans chevauchement */
     const boxes = [];
-    [...BODIES.keys()].sort((a, b) => (b === hover) - (a === hover) || BODIES[b].R - BODIES[a].R).forEach(i => {
+    [...BODIES.keys()].sort((a, b) => (b === hover) - (a === hover) || BODIES[b].R - BODIES[a].R || !!BODIES[b].fame - !!BODIES[a].fame).forEach(i => {
       const b = BODIES[i], el = labels[i], r = b.R * b.s * pxPer(b.pos); screen(b.pos, pt);
       b.w ||= el.offsetWidth;
       if (b.mesh.geometry === ball || b.mesh.geometry === pebble) { const g = r > 60 ? ball : pebble; b.mesh.geometry = g; if (b.halo) b.halo.geometry = g; } // de loin, une sphère plus simple suffit
       const x = pt.x - b.w / 2, y = pt.y + r * (b.ring ? 1.25 : 1) + 5;
-      let on = pt.ok && !b.mute && !warp && b.group.visible && (b.of == null || b.of === family()) && (!act || i === act.aim) && (!world.duel || r < 7) && ((focus < 0 || (b.dot || real.on || b.of != null) && i !== focus && !(open && !small && pt.x > W * .58)) && !(flight && flight.k < .6) || i === hover);
+      let on = pt.ok && !b.mute && (!b.messier || b.fame || cam.d < world.dist * .4) && !warp && b.group.visible && (b.of == null || b.of === family()) && (!act || i === act.aim) && (!world.duel || r < 7) && ((focus < 0 || (b.dot || real.on || b.of != null) && i !== focus && !(open && !small && pt.x > W * .58)) && !(flight && flight.k < .6) || i === hover);
       if (on && i !== hover) on = !boxes.some(q => x < q[0] + q[2] && x + b.w > q[0] && y < q[1] + 21 && y + 21 > q[1]);
       if (on) boxes.push([x, y, b.w + 4]);
       el.className = on ? i === hover ? 'on hot' : 'on' : '';
@@ -1064,7 +1080,7 @@ function start(img) {
   const route = to => {
     const h = typeof to === 'string' ? to : location.hash.slice(1), i = SOL.findIndex(b => b.id === h), w = WORLDS.find(w => w.hash === h);
     if (tour || act) return;
-    if (SCENES[h]) return startAct(h);
+    if (SCENES[h]) return startAct(h); if (MESSIER.where(h)) return seek(h);
     if (i >= 0) { if (world !== sol) travel(sol.id, () => goTo(i)); else if (i !== focus) goTo(i); }
     else if (w && (h || world !== sol)) travel(w.id);
   };
