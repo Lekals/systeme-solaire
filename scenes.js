@@ -333,7 +333,7 @@ void main(){p=position;float h=fbm(p*1.7+time*.05);vec4 w=modelViewMatrix*vec4(p
       fragmentShader: `uniform float time,crack,power;varying vec3 p,n,v;
 #define OCT 4
 ${NOISE}
-void main(){float t=time*.05,w=fbm(p*2.+t),big=fbm(p*1.7+t),cell=fbm(p*3.4+w*2.4-t),fine=fbm(p*15.+w*5.+t*3.),m=max(dot(normalize(n),normalize(v)),0.);
+void main(){float t=time*.05,w=fbm(p*2.+t),big=fbm(p*1.7+t),cell=fbm(p*3.4+w*2.4-t),fine=fbm(p*15.+w*5.+t*3.),m=clamp(dot(normalize(n),normalize(v)),0.,1.);
   float h=big*.55+cell*.55+fine*.22,vein=1.-abs(2.*cell-.94);
   vec3 c=mix(vec3(.2,.014,.002),vec3(.95,.1,.012),smoothstep(.44,.74,h));c=mix(c,vec3(2.1,.5,.09),smoothstep(.72,.98,h));
   c*=.24+.9*m;c+=vec3(1.1,.17,.02)*pow(1.-m,3.)*.8;
@@ -375,7 +375,7 @@ void main(){vec3 o=(cameraPosition-at)/R,d=normalize(vW-cameraPosition);float b=
       const m = new THREE.Mesh(plane, new THREE.ShaderMaterial({ vertexShader: `uniform vec3 axis;uniform float len,wide;varying vec2 k;void main(){k=vec2(position.x*2.,position.y*2.);
         vec4 o=modelViewMatrix*vec4(axis*k.y*len,1.);vec3 a=normalize(mat3(modelViewMatrix)*axis),s=cross(a,normalize(o.xyz));o.xyz+=s/max(length(s),.05)*k.x*wide*(.05+abs(k.y));gl_Position=projectionMatrix*o;}`,
       fragmentShader: `uniform vec3 tint;uniform float power,time,wave;varying vec2 k;void main(){float y=abs(k.y),x=k.x*(.05+y)/(.05+y);
-        float f=exp(-x*x*5.)*(1.-x*x)*pow(1.-y,1.8)*(1.-wave+wave*(.6+.7*sin(y*26.-time*4.)));gl_FragColor=vec4(tint*f*power,1.);}`,
+        float f=exp(-x*x*5.)*(1.-x*x)*pow(max(1.-y,0.),1.8)*(1.-wave+wave*(.6+.7*sin(y*26.-time*4.)));gl_FragColor=vec4(tint*f*power,1.);}`,
       uniforms: { axis: U(axis), len: U(long), wide: U(wide), tint: U(V(...tint)), power: U(0), time: U(0), wave: U(wave) }, ...add, side: THREE.DoubleSide }));
       m.frustumCulled = false; m.renderOrder = 2; g.add(m); return m.material.uniforms;
     };
@@ -384,7 +384,7 @@ void main(){vec3 o=(cameraPosition-at)/R,d=normalize(vW-cameraPosition);float b=
 #define OCT 3
 ${NOISE}
 void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,.001);float n=fbm(vec3(d*3.,r*6.-time*.9));
-  float w=pow(.5+.5*sin(r*34.-time*3.+n*5.),3.),ring=exp(-pow((r-.36)*14.,2.));
+  float w=pow(max(.5+.5*sin(r*34.-time*3.+n*5.),0.),3.),ring=exp(-pow((r-.36)*14.,2.));
   gl_FragColor=vec4((vec3(.34,.5,1.3)*(w*.5+.15)*n*1.6+vec3(.7,.85,1.4)*ring*(.4+n))*smoothstep(1.,.35,r)*smoothstep(.05,.2,r)*power,1.);}`, { time: 0, power: 0 }, { ...add, side: THREE.DoubleSide }));
     disc.rotation.x = Math.PI / 2; disc.scale.setScalar(17); disc.renderOrder = 2; g.add(disc);
     g.rotation.set(.42, 0, -.38); g.visible = false; sol.root.add(g); g.beam = beam; g.parts = [beam, jet, disc.material.uniforms]; return g;

@@ -42,7 +42,7 @@ void main(){float a=k.x*6.2831853,s=k.z*9.;vec2 e=vec2(cos(a),sin(a));
       float big=smoothstep(.3,.75,noise(vec3(e*2.2+s,time*.11)));vec3 c;
       if(k.w>.5){float y=(k.y-.5)*2.;c=low*exp(-y*y*5.)*(1.-y*y)*(.035+.2*big);}
       else{float ray=noise(vec3(e*34.+s,time*.5))*.65+noise(vec3(e*95.,time*.9+s))*.6;
-        c=mix(low,high,smoothstep(.12,.75,k.y))*(.12+1.5*ray*ray)*(.1+big)*smoothstep(0.,.07,k.y)*pow(1.-k.y,1.7)*2.1;}
+        c=mix(low,high,smoothstep(.12,.75,k.y))*(.12+1.5*ray*ray)*(.1+big)*smoothstep(0.,.07,k.y)*pow(max(1.-k.y,0.),1.7)*2.1;}
       gl_FragColor=vec4(c*power*(.05+.95*night),1.);}`,
     { time: U(0), power: U(1), tall: U(tall), wide: U(wide), low: U(V(...low)), high: U(V(...high)) });
     auroras.push({ b, m: mesh(veils, m, b.mesh) });
@@ -119,7 +119,7 @@ void main(){float a=k.x*6.2831853,s=k.z*9.;vec2 e=vec2(cos(a),sin(a));
       k=vec3(s,(position.y-.5)*2.,own);gl_Position=projectionMatrix*p;}`,
     `uniform float time,power;uniform vec3 gas;varying vec3 k;
 ${NOISE.split('float fbm')[0]}
-void main(){float s=k.x,y=k.y,f=pow(1.-s,1.6)*smoothstep(0.,.025,s)*exp(-y*y*(k.z>.5?3.4:4.5))*(1.-y*y);vec3 c;
+void main(){float s=k.x,y=k.y,f=pow(max(1.-s,0.),1.6)*smoothstep(0.,.025,s)*exp(-y*y*(k.z>.5?3.4:4.5))*(1.-y*y);vec3 c;
       if(k.z>.5){float n=noise(vec3(y*5.,s*2.-time*.05,3.))*.6+noise(vec3(y*17.+s*2.,s*3.-time*.08,8.))*.5;c=vec3(1.,.74,.46)*(.2+n*.75)*.62;}
       else{float t=y*(1.+.25*sin(s*13.-time*.7)*s),n=noise(vec3(t*8.,s*3.-time*.35,1.))*.55+noise(vec3(t*23.,s*5.-time*.5,5.))*.6;c=gas*(.12+1.7*n*n);}
       gl_FragColor=vec4(c*f*power,1.);}`, { time: U(0), power: U(1), len: U(10), away: U(V(1, 0, 0)), lag: U(V()), gas: U(V(...b.gas)) }), b.group);

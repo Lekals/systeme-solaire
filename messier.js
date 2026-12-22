@@ -244,7 +244,7 @@ void main(){
       float dk=0.,rim=0.;for(float i=0.;i<3.;i++){vec2 q=p-vec2(-.24+i*.24,-.1+(i<.5?.2:i<1.5?.06:-.1));q.x+=q.y*.24+(w1-.47)*.2+(f-.47)*.07;float wd=.075+.1*smoothstep(0.,-.9,q.y)+.035*(n-.47),s=max(abs(q.x)-wd,q.y+q.x*q.x*4.)+.045*(f-.47);dk=max(dk,smoothstep(.014,-.02,s));rim=max(rim,exp(-pow(s*42.,2.))*smoothstep(-.6,.02,q.y));}
       dens*=1.1;k+=mix(mix(c,b,smoothstep(.2,.75,n+.25*f-.3*l+.18)),a,hot*.75)*dens*1.7;k*=1.-.98*dk;k+=vec3(1.,.62,.32)*rim*.75*(.5+f)*env+vec3(.13,.05,.03)*dk*f*env;dens=0.;
     }else if(form<3.5&&form>2.5){ /* Orion : un cœur éclatant, deux ailes, une baie sombre */
-      vec2 q=p+u*.6-vec2(.04,.16);float g=atan(q.y,q.x),wing=smoothstep(1.2,.1,length(q*vec2(.8,1.)-vec2(0.,-.2)));wing*=.35+.9*pow(.5+.5*cos(g*2.),1.5)+.6*smoothstep(.2,-.6,q.y);
+      vec2 q=p+u*.6-vec2(.04,.16);float g=atan(q.y,q.x),wing=smoothstep(1.2,.1,length(q*vec2(.8,1.)-vec2(0.,-.2)));wing*=.35+.9*pow(wave(g*2.),1.5)+.6*smoothstep(.2,-.6,q.y);
       dens=wing*rich*(.45+f)*(.7+.8*pow(max(v,0.),5.));hot=exp(-dot(q,q)*14.);dark=.92*smoothstep(.16,.02,abs(q.x+.12+.22*(n-.47)))*smoothstep(.02,.2,q.y)+.55*dark*smoothstep(.2,.6,length(q));
       k+=(mix(c,b,smoothstep(.95,.25,length(q)+.5*(n-.47)))+vec3(.1,.5,.42)*exp(-dot(q,q)*8.)*.9)*dens*1.1+a*hot*(.5+1.1*f);k*=1.-dark*.9;dens=0.;
     }else if(form<4.5&&form>3.5){ /* Oméga : une barre brillante et le cou du cygne */
@@ -276,9 +276,9 @@ void main(){
   vec2 p=(vUv-.5)*2.6;vec3 k=vec3(0.);float r=length(p);
   if(form<.5){
     vec3 s=vec3(p*2.4,seed);float n1=fbm(s+3.),n2=fbm(s*2.3+n1*2.+11.),n3=fbm(s*5.5+n2*2.+5.);r*=1.+(n1-.47)*.2;
-    float a=atan(p.y,p.x)+(n2-.47)*.45,t=a-log(max(r,.02)/.5)/pitch,ph=arms*t,arm=pow(.5+.5*cos(ph),2.1);
+    float a=atan(p.y,p.x)+(n2-.47)*.45,t=a-log(max(r,.02)/.5)/pitch,ph=arms*t,arm=pow(wave(ph),2.1);
     float fl=smoothstep(.36,.68,fbm(vec3(cos(t)*3.2,sin(t)*3.2,r*5.+seed)));arm=mix(arm,fl,flock);
-    float env=exp(-r/.36)*smoothstep(1.03,.62,r)*2.5,in_=smoothstep(.05,.26,r),lane=mix(pow(.5+.5*cos(ph+.95),5.),1.-fl,flock*.7)*smoothstep(.38,.6,n2);
+    float env=exp(-r/.36)*smoothstep(1.03,.62,r)*2.5,in_=smoothstep(.05,.26,r),lane=mix(pow(wave(ph+.95),5.),1.-fl,flock*.7)*smoothstep(.38,.6,n2);
     float body=(.13+1.15*arm*in_)*env*(.3+2.4*n3*n3*(.6+1.1*fbm(s*14.)));vec3 old=vec3(1.,.77,.52),young=mix(vec3(.85,.78,.8),vec3(.34,.56,1.15),blue);
     k=mix(old,young,smoothstep(.1,.42,r)*(.4+.6*arm))*body*(1.-.85*lane);
     k+=vec3(1.,.26,.42)*pow(smoothstep(.5,.8,n3),2.)*pow(arm,2.)*in_*env*(.25+1.1*blue);

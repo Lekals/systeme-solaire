@@ -126,7 +126,12 @@ void main(){vUv=uv;vP=position;mat3 m=mat3(modelMatrix);vO=m*position;vS=vO/leng
   vec4 v=modelViewMatrix*vec4(position,1.);vV=-(v.xyz*mat3(viewMatrix));gl_Position=projectionMatrix*v;}`;
 /* Tout est calculé en lumière linéaire HDR ; le passage à l'écran se fait dans FINAL */
 const COLOR = `vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
-const NOISE = `float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+/* Un seul pixel sans valeur valable (NaN) deviendrait un point noir, et le bloom en ferait une grosse tache blanche : on l'éteint */
+const SAFE = 'vec3 safe(vec3 c){return any(isnan(c))?vec3(0.):min(c,vec3(1000.));}';
+/* wave : une onde entre 0 et 1. Sans la limite, l'arrondi de certaines cartes graphiques descend juste sous 0, et pow() n'y est pas défini */
+const NOISE = `${SAFE}
+float wave(float a){return clamp(.5+.5*cos(a),0.,1.);}
+float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
     mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -215,7 +220,7 @@ void main(){
   c+=pow(max(n.r-.2,0.)*1.5,1.5)*vec3(1.5,.92,.45)*(1.-day*lit)*(1.-cl*.7)*(1.-frost*ice)*(1.-dry)*(1.-ash)*(age<0.?1.:0.)*(1.-.8*rain)*(1.+.5*(1.-lit));
   c+=glow*(1.-.75*ash);
   /* Seconde source de lumière, très lointaine : la supernova */
-  if(nova.w>0.){float k=dot(N,nova.xyz);c+=(mix(base,vec3(.9),cl*.8)*max(k,0.)*.5+water*pow(max(dot(reflect(-nova.xyz,N),V),0.),60.)*(1.-cl)+vec3(.45,.65,1.)*pow(1.-max(dot(G,V),0.),4.)*smoothstep(-.15,.4,k))*vec3(.72,.86,1.15)*nova.w;}
+  if(nova.w>0.){float k=dot(N,nova.xyz);c+=(mix(base,vec3(.9),cl*.8)*max(k,0.)*.5+water*pow(max(dot(reflect(-nova.xyz,N),V),0.),60.)*(1.-cl)+vec3(.45,.65,1.)*pow(1.-clamp(dot(G,V),0.,1.),4.)*smoothstep(-.15,.4,k))*vec3(.72,.86,1.15)*nova.w;}
   #else
   float mu=max(dot(G,V),0.);
   #ifdef DUST
@@ -233,7 +238,7 @@ void main(){
   #ifdef LAVA
   c+=base*smoothstep(.22,.6,base.r-base.b)*2.6;
   #endif
-  float f=pow(1.-max(dot(G,V),0.),3.),gd=dot(G,L);
+  float f=pow(1.-clamp(dot(G,V),0.,1.),3.),gd=dot(G,L);
   vec3 air=mix(dusk,rim.rgb,smoothstep(-.1,.22,gd));
   #ifdef GAS
   f*=.3;
@@ -275,7 +280,7 @@ void main(){
   fine+=(noise(vP*70.+warp*14.+t*3.)-.5)*.9*clamp(1.-px*50.,0.,1.)+(noise(vP*190.+warp*30.-t*5.)-.5)*.8*clamp(1.-px*130.,0.,1.);
   float spot=dot(texture2D(map,vUv+(warp-.5)*.02).rgb,vec3(.5,.4,.1));
   float h=big*.55+fine*.2+spot*.55;
-  float m=max(dot(normalize(vN),normalize(vV)),0.);
+  float m=clamp(dot(normalize(vN),normalize(vV)),0.,1.);
   vec3 c=mix(vec3(.62,.07,.004),vec3(1.5,.42,.05),smoothstep(.38,.72,h));
   c=mix(c,vec3(3.1,1.75,.6),smoothstep(.72,1.05,h));
   c*=.72+.5*m;
@@ -313,19 +318,21 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 const QUAD = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
-const DOWN = `uniform sampler2D map;uniform vec2 px;uniform float first;varying vec2 vUv;
-vec3 s(float x,float y){vec3 c=min(texture2D(map,vUv+px*vec2(x,y)).rgb,vec3(12.));return first>.5?c*smoothstep(.55,1.5,max(c.r,max(c.g,c.b))):c;}
+const DOWN = `${SAFE}
+uniform sampler2D map;uniform vec2 px;uniform float first;varying vec2 vUv;
+vec3 s(float x,float y){vec3 c=min(safe(texture2D(map,vUv+px*vec2(x,y)).rgb),vec3(12.));return first>.5?c*smoothstep(.55,1.5,max(c.r,max(c.g,c.b))):c;}
 void main(){gl_FragColor=vec4(s(0.,0.)*.25+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.125+(s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.))*.0625,1.);}`;
 const UP = `uniform sampler2D map;uniform vec2 px;varying vec2 vUv;
 vec3 s(float x,float y){return texture2D(map,vUv+px*vec2(x,y)).rgb;}
 void main(){gl_FragColor=vec4((s(0.,0.)*4.+(s(-1.,0.)+s(1.,0.)+s(0.,1.)+s(0.,-1.))*2.+s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))/16.,1.);}`;
 /* Mélange du bloom, vignettage, courbe filmique, gamma, tramage contre les bandes */
-const FINAL = `uniform sampler2D map,bloom;uniform float time,warp,gloom,flash;varying vec2 vUv;
+const FINAL = `${SAFE}
+uniform sampler2D map,bloom;uniform float time,warp,gloom,flash;varying vec2 vUv;
 void main(){
   vec2 v=vUv-.5;vec3 c=vec3(0.);
   if(warp>.002){float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
-    for(int i=0;i<14;i++)c+=texture2D(map,.5+v*(1.-(float(i)+j)/14.*warp*.55)).rgb/14.;}
-  else c=texture2D(map,vUv).rgb;
+    for(int i=0;i<14;i++)c+=safe(texture2D(map,.5+v*(1.-(float(i)+j)/14.*warp*.55)).rgb)/14.;}
+  else c=safe(texture2D(map,vUv).rgb);
   c=(c+texture2D(bloom,vUv).rgb*.2+vec3(1.,.93,.82)*flash)*gloom;
   c*=1.-dot(v,v)*.55;
   c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
