@@ -27,6 +27,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Verre liquide** : styles à la fin de `index.html`, comportement dans `glass.js`. Lentille au cran 0 (Chromium seulement), flou aux crans 1 et 2, panneau presque opaque ensuite. Le fond est assombri exprès : un test exige un contraste de 4,5 devant du blanc. Un nouveau panneau s'ajoute aux listes de sélecteurs de cette section.
 - **Menu ouvert** : la boucle est figée (`step`), l'image reste derrière le verre.
 - **Grandes lueurs** : les ajouter à `soft.scene`, dessinée en basse définition, plutôt qu'à la scène : des centaines de grands points transparents coûtent très cher sur téléphone.
+- **Aspect d'une planète** : réglé par ses données dans `SOL` (`flat`, `gas`, `dust`, `turb`, `tone`, `dusk`, `air`, expliqués en tête de liste). Les ombres des lunes sur Jupiter et Saturne sont calculées (`occ`) ; pas celle de la Lune, trop fréquente à cause des distances compressées.
 - **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
 
 ## Pièges déjà rencontrés
