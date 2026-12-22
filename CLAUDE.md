@@ -15,7 +15,6 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - Pas de compilation ni de dépendance au chargement : scripts classiques, dans l'ordre three → `worlds.js` → `scenes.js` → `app.js` → `installer.js`.
 - Chemins toujours relatifs : le site est servi dans un sous-dossier.
 - Fichier ajouté : le déclarer dans `sw.js` (`PAGE` pour le code, `FILES` pour le reste), sinon il manque hors ligne. Fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` modifié : augmenter `STATIC`.
-- Cloudflare : `wrangler.jsonc` sert le dossier tel quel (`name` = nom du projet Cloudflare) ; `.assetsignore` liste ce qui n'est pas mis en ligne.
 - Changement visuel : regarder des captures en 390×700, 740×360 et grand écran. `tests/aide.mjs` ouvre l'app et avance le temps avec `go(secondes)`.
 - Le rendu des tests est logiciel : il ne dit rien de la fluidité sur un vrai téléphone.
 

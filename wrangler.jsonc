@@ -1,6 +1,0 @@
-{
-  // Hébergement Cloudflare : le dossier est servi tel quel, sans code serveur. "name" doit être le nom du projet dans Cloudflare.
-  "name": "systeme-solaire",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "." }
-}
