@@ -161,7 +161,7 @@ const inside = LIST.filter(o => !['gal', 'local'].includes(o.kind)), outside = L
 const dot = o => ({ ...o, dot: true, R: 1, big: 1, thumb: 24 }), find = id => VOIE.worlds.find(w => w.id === id), galaxy = find('voie-lactee'), group = find('groupe-local'), universe = find('univers');
 const milky = { id: 'messier', hash: 'messier', name: 'Objets de Messier', sub: 'Dans la Voie lactée', parent: 'groupe-local', galaxy: true, map: true, catalogue: inside, dist: 175, near: .035, ph: .5, pace: 50, light: [1, 1, 1], at: [0, .2, 44],
   bodies: [{ ...galaxy.bodies[0] }, { ...galaxy.bodies.find(b => b.hole) }, ...inside] };
-const cluster = { id: 'superamas', hash: 'superamas', name: 'Superamas local', tag: 'Superamas', sub: 'La région de la Vierge', parent: 'univers', map: true, region: true, catalogue: outside, dist: 205, near: .05, ph: .16, th: 2.15, pace: 50, light: [1, 1, 1], at: [6, 35, -4],
+const cluster = { id: 'superamas', hash: 'superamas', name: 'Superamas local', tag: 'Superamas', sub: 'La région de la Vierge', parent: 'univers', map: true, region: true, catalogue: outside, dist: 226, near: .05, ph: .16, th: 2.15, pace: 50, light: [1, 1, 1], at: [6, 35, -4],
   bodies: [dot({ name: 'Groupe local', short: 'Chez nous', to: 'groupe-local', enter: 'Revenir vers nous', at: [0, 0, 0], tint: '#ffd38a', sw: ['#fff4dc', '#ffb347'], text: 'Vous êtes ici. La Voie lactée et ses voisines tombent lentement vers l’amas de la Vierge, sans jamais l’atteindre : l’espace grandit trop vite.', facts: [['Distance', 'Nous y sommes'], ['Galaxies', 'Une centaine']] }), ...outside] };
 VOIE.worlds.splice(1, 0, milky); VOIE.worlds.push(cluster);
 galaxy.atlas = milky.atlas = cluster.atlas = group.atlas = true;

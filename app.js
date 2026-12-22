@@ -8,55 +8,57 @@ const wrap = a => a - TAU * Math.round(a / TAU);
 
 /* ---------- Données ----------
    R : rayon affiché ; big : grossissement en vue d'ensemble ; day : rotation en heures ; rim : atmosphère
+   flat : aplatissement réel aux pôles ; gas : pas de sol, bords assombris ; dust : sol sans air ; turb : nuages qui bougent
+   tone : correction de couleur (rouge, vert, bleu, saturation) ; dusk : couleur du crépuscule ; air : épaisseur du halo
    el : a (ua), e, inclinaison, longitude moyenne, longitude du périhélie, nœud, degrés par siècle */
 const SOL = [
   { id: 'soleil', star: true, mute: true, name: 'Soleil', R: 6, big: 1, thumb: 32, tint: '#ffc067', day: 600, tilt: 7,
     text: 'À lui seul, il pèse 99,86 % de la masse de tout le système solaire.',
     facts: [['Diamètre', '1 392 700 km'], ['Rotation', '25 jours'], ['Surface', '5 500 °C'], ['Âge', '4,6 milliards d’années']] },
-  { id: 'mercure', hd: 1, name: 'Mercure', R: .55, big: 2, thumb: 15, tint: '#c9c2b8', day: 1407.6, tilt: 0, bump: .022, rim: [.5, .5, .5, .04],
+  { id: 'mercure', hd: 1, name: 'Mercure', R: .55, big: 2, thumb: 15, tint: '#c9c2b8', day: 1407.6, tilt: 0, bump: .022, dust: 1, rim: [.5, .5, .5, .04],
     text: 'Entre deux levers de Soleil, il s’y écoule deux années entières.',
     facts: [['Diamètre', '4 879 km'], ['Journée', '176 jours'], ['Année', '88 jours'], ['Température', '−180 à 430 °C'], ['Lunes', 'Aucune']],
     el: [.38709927, .20563593, 7.00497902, 252.2503235, 77.45779628, 48.33076593, 149472.67411175] },
-  { id: 'venus', name: 'Vénus', R: .95, big: 2, thumb: 21, tint: '#f0cd8c', day: -5832, tilt: 2.6, rim: [1, .82, .5, .55],
+  { id: 'venus', name: 'Vénus', R: .95, big: 2, thumb: 21, tint: '#f0cd8c', day: -5832, tilt: 2.6, gas: 1, tone: [1, 1.06, 1.22, .72], air: 1.02, rim: [1, .92, .74, .5],
     text: 'La plus chaude de toutes : son air épais piège la chaleur comme une serre.',
     facts: [['Diamètre', '12 104 km'], ['Journée', '117 jours'], ['Année', '225 jours'], ['Température', '465 °C'], ['Lunes', 'Aucune']],
     el: [.72333566, .00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255, 58517.81538729] },
-  { id: 'terre', hd: 1, name: 'Terre', R: 1, big: 2, thumb: 22, tint: '#8fc3ff', day: 23.93, tilt: 23.4, bump: .01, rim: [.35, .62, 1, .9],
+  { id: 'terre', hd: 1, name: 'Terre', R: 1, big: 2, thumb: 22, tint: '#8fc3ff', day: 23.93, tilt: 23.4, bump: .01, rim: [.35, .62, 1, .9], aurora: [[.12, 1, .42], [.75, .12, .6], .1, .4],
     text: 'Le seul endroit connu où quelqu’un peut lire cette phrase.',
     facts: [['Diamètre', '12 756 km'], ['Journée', '24 heures'], ['Année', '365,25 jours'], ['Température', '15 °C'], ['Lunes', '1']],
     el: [1.00000261, .01671123, 0, 100.46457166, 102.93768193, 0, 35999.37244981] },
-  { id: 'mars', hd: 1, name: 'Mars', R: .7, big: 2, thumb: 18, tint: '#ff9d75', day: 24.62, tilt: 25.2, bump: .016, rim: [1, .62, .42, .32],
+  { id: 'mars', hd: 1, name: 'Mars', R: .7, big: 2, thumb: 18, tint: '#ff9d75', day: 24.62, tilt: 25.2, flat: .0059, bump: .016, tone: [.95, 1.14, 1, .84], dusk: [.42, .56, .8], air: 1.03, rim: [.95, .76, .62, .34],
     text: 'Son volcan Olympus Mons s’élève à environ 22 km, plus de deux fois l’Everest.',
     facts: [['Diamètre', '6 792 km'], ['Journée', '24 h 40'], ['Année', '687 jours'], ['Température', '−63 °C'], ['Lunes', '2']],
     el: [1.52371034, .0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 19140.30268499] },
-  { id: 'jupiter', hd: 1, name: 'Jupiter', R: 3.6, big: 1.25, thumb: 32, tint: '#f0c9a0', day: 9.93, tilt: 3.1, rim: [.95, .8, .62, .3],
+  { id: 'jupiter', hd: 1, name: 'Jupiter', R: 3.6, big: 1.25, thumb: 32, tint: '#f0c9a0', day: 9.93, tilt: 3.1, flat: .0649, gas: 1, turb: 1, tone: [1.03, 1, .93, 1.12], air: 1.012, rim: [.95, .84, .7, .3], aurora: [[.3, .42, 1], [.75, .25, 1], .055, .3],
     text: 'Sa Grande Tache rouge est une tempête plus large que la Terre.',
     facts: [['Diamètre', '142 984 km'], ['Journée', '9 h 56'], ['Année', '11,9 ans'], ['Température', '−110 °C'], ['Lunes', 'Une centaine']],
     el: [5.202887, .04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909, 3034.74612775] },
-  { id: 'saturne', hd: 1, name: 'Saturne', R: 3, big: 1.25, thumb: 25, tint: '#ecd7a8', day: 10.66, tilt: 26.7, rim: [1, .88, .62, .28], ring: 1,
+  { id: 'saturne', hd: 1, name: 'Saturne', R: 3, big: 1.25, thumb: 25, tint: '#ecd7a8', day: 10.66, tilt: 26.7, flat: .098, gas: 1, turb: .4, tone: [.86, .84, .76, 1.08], air: 1.012, rim: [1, .9, .7, .28], ring: 1, aurora: [[.35, .5, 1], [1, .3, .7], .055, .28],
     text: 'Ses anneaux de glace, larges de 280 000 km, n’ont que quelques dizaines de mètres d’épaisseur.',
     facts: [['Diamètre', '120 536 km'], ['Journée', '10 h 33'], ['Année', '29,4 ans'], ['Température', '−140 °C'], ['Lunes', 'Plus de 270']],
     el: [9.53667594, .05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448, 1222.49362201] },
-  { id: 'uranus', name: 'Uranus', R: 1.9, big: 1.6, thumb: 26, tint: '#b2e8ec', day: 17.24, tilt: 97.8, rim: [.65, .95, 1, .4],
+  { id: 'uranus', name: 'Uranus', R: 1.9, big: 1.6, thumb: 26, tint: '#b2e8ec', day: 17.24, tilt: 97.8, flat: .0229, gas: 1, paint: 5, sw: ['#d3eef0', '#7fb6bd'], air: 1.012, rim: [.7, .93, 1, .35],
     text: 'Elle roule sur le côté : ses pôles vivent 42 ans de jour, puis 42 ans de nuit.',
     facts: [['Diamètre', '51 118 km'], ['Journée', '17 h 14'], ['Année', '84 ans'], ['Température', '−195 °C'], ['Lunes', 'Une trentaine']],
     el: [19.18916464, .04725744, .77263783, 313.23810451, 170.9542763, 74.01692503, 428.48202785] },
-  { id: 'neptune', name: 'Neptune', R: 1.85, big: 1.6, thumb: 26, tint: '#8eaaff', day: 16.11, tilt: 28.3, rim: [.35, .52, 1, .6],
+  { id: 'neptune', name: 'Neptune', R: 1.85, big: 1.6, thumb: 26, tint: '#9cc3f2', day: 16.11, tilt: 28.3, flat: .0171, gas: 1, tone: [1, 1, 1, .8], paint: 6, sw: ['#b4d6ee', '#5485b8'], air: 1.012, rim: [.55, .76, 1, .4],
     text: 'Les vents les plus rapides du système solaire : jusqu’à 2 000 km/h.',
     facts: [['Diamètre', '49 528 km'], ['Journée', '16 h 06'], ['Année', '165 ans'], ['Température', '−200 °C'], ['Lunes', '16']],
     el: [30.06992276, .00859048, 1.77004347, -55.12002969, 44.96476227, 131.78422574, 218.45945325] },
   /* Grandes lunes. of : planète ; md : distance affichée ; a : distance réelle en km ; P : période en jours */
-  { id: 'lune', of: 3, name: 'Lune', R: .2725, km: 1737.4, md: 2.9, a: 384400, P: 27.32, thumb: 15, tint: '#d5d3cf', bump: .03, rim: [0, 0, 0, 0],
+  { id: 'lune', of: 3, name: 'Lune', R: .2725, km: 1737.4, md: 2.9, a: 384400, P: 27.32, thumb: 15, tint: '#d5d3cf', bump: .03, dust: 1, rim: [0, 0, 0, 0],
     text: 'Elle nous montre toujours la même face. Douze personnes y ont marché.', facts: [['Diamètre', '3 475 km'], ['De la Terre', '384 400 km'], ['Un tour en', '27,3 jours'], ['Température', '−173 à 127 °C']] },
-  { id: 'io', of: 5, paint: 0, name: 'Io', R: .32, km: 1821.6, md: 6.3, a: 421700, P: 1.769, thumb: 15, tint: '#f3dc7c', sw: ['#fbeeb0', '#c98f3a'], bump: .006, rim: [1, .9, .5, .06],
+  { id: 'io', of: 5, paint: 0, name: 'Io', R: .32, km: 1821.6, md: 6.3, a: 421700, P: 1.769, thumb: 15, tint: '#f3dc7c', sw: ['#fbeeb0', '#c98f3a'], bump: .006, dust: 1, rim: [1, .9, .5, .06],
     text: 'Le monde le plus volcanique connu : des centaines de volcans, et des panaches hauts de 400 km.', facts: [['Diamètre', '3 643 km'], ['De Jupiter', '421 700 km'], ['Un tour en', '1,8 jour'], ['Température', '−130 °C']] },
-  { id: 'europe', of: 5, paint: 1, name: 'Europe', R: .29, km: 1560.8, md: 7.9, a: 671000, P: 3.551, thumb: 14, tint: '#e9ddcb', sw: ['#fffaf0', '#b08a68'], bump: .01, rim: [.7, .85, 1, .06],
+  { id: 'europe', of: 5, paint: 1, name: 'Europe', R: .29, km: 1560.8, md: 7.9, a: 671000, P: 3.551, thumb: 14, tint: '#e9ddcb', sw: ['#fffaf0', '#b08a68'], bump: .01, dust: 1, rim: [.7, .85, 1, .06],
     text: 'Sous sa croûte de glace fissurée se cache un océan salé. Un des meilleurs endroits où chercher la vie.', facts: [['Diamètre', '3 122 km'], ['De Jupiter', '671 000 km'], ['Un tour en', '3,6 jours'], ['Température', '−160 °C']] },
-  { id: 'ganymede', of: 5, paint: 2, name: 'Ganymède', R: .46, km: 2634.1, md: 10, a: 1070400, P: 7.155, thumb: 19, tint: '#cfc4b4', sw: ['#d8d0c4', '#6e6154'], bump: .009, rim: [.7, .8, 1, .04],
+  { id: 'ganymede', of: 5, paint: 2, name: 'Ganymède', R: .46, km: 2634.1, md: 10, a: 1070400, P: 7.155, thumb: 19, tint: '#cfc4b4', sw: ['#d8d0c4', '#6e6154'], bump: .009, dust: 1, rim: [.7, .8, 1, .04],
     text: 'La plus grande lune du système solaire. Elle dépasse même la planète Mercure.', facts: [['Diamètre', '5 268 km'], ['De Jupiter', '1,07 million de km'], ['Un tour en', '7,2 jours'], ['Température', '−160 °C']] },
-  { id: 'callisto', of: 5, paint: 3, name: 'Callisto', R: .42, km: 2410.3, md: 12.6, a: 1882700, P: 16.69, thumb: 18, tint: '#b5a48e', sw: ['#a8977f', '#4a3d31'], bump: .013, rim: [.7, .7, .7, .03],
+  { id: 'callisto', of: 5, paint: 3, name: 'Callisto', R: .42, km: 2410.3, md: 12.6, a: 1882700, P: 16.69, thumb: 18, tint: '#b5a48e', sw: ['#a8977f', '#4a3d31'], bump: .013, dust: 1, rim: [.7, .7, .7, .03],
     text: 'La surface la plus criblée de cratères du système solaire, presque inchangée depuis 4 milliards d’années.', facts: [['Diamètre', '4 821 km'], ['De Jupiter', '1,88 million de km'], ['Un tour en', '16,7 jours'], ['Température', '−140 °C']] },
-  { id: 'titan', of: 6, paint: 4, name: 'Titan', R: .45, km: 2574.7, md: 10.5, a: 1221870, P: 15.95, thumb: 19, tint: '#f0b45a', sw: ['#f5c069', '#a8641c'], rim: [1, .72, .34, .75],
+  { id: 'titan', of: 6, paint: 4, name: 'Titan', R: .45, km: 2574.7, md: 10.5, a: 1221870, P: 15.95, thumb: 19, tint: '#f0b45a', sw: ['#f5c069', '#a8641c'], gas: 1, rim: [1, .72, .34, .75],
     text: 'La seule lune avec une atmosphère épaisse. Il y pleut du méthane, qui remplit des lacs.', facts: [['Diamètre', '5 149 km'], ['De Saturne', '1,22 million de km'], ['Un tour en', '16 jours'], ['Température', '−179 °C']] },
 ];
 SOL.forEach(b => { if (b.of != null) Object.assign(b, { big: 1, day: 24, tilt: 0 }); });
@@ -71,8 +73,8 @@ const nowDays = () => (Date.now() - J2000) / DAY;
 function kepler(el, M, out) {
   const [a, e, i, , peri, node] = el;
   M = wrap(M);
-  let E = M + e * Math.sin(M);
-  for (let k = 0; k < 5; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  let E = M + e * (e > .5 ? .85 * Math.sign(M) : Math.sin(M)); // orbites très allongées des comètes : autre départ, plus d'étapes
+  for (let k = e > .5 ? 12 : 5; k; k--) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
   const x = a * (Math.cos(E) - e), y = a * Math.sqrt(1 - e * e) * Math.sin(E);
   const w = (peri - node) * RAD, O = node * RAD, I = i * RAD;
   const u = x * Math.cos(w) - y * Math.sin(w), v = x * Math.sin(w) + y * Math.cos(w);
@@ -90,7 +92,7 @@ function toScene(p, v, w) {
 }
 
 /* ---------- Chargement des textures ---------- */
-const NAMES = ['soleil', 'mercure', 'venus', 'terre', 'nuit', 'mer', 'nuages', 'lune', 'mars', 'jupiter', 'saturne', 'anneaux', 'uranus', 'neptune'];
+const NAMES = ['soleil', 'mercure', 'venus', 'terre', 'nuit', 'mer', 'nuages', 'lune', 'mars', 'jupiter', 'saturne', 'anneaux'];
 let done = 0;
 async function loadImage(name) {
   const path = `tex/${name}.${name === 'anneaux' ? 'png' : 'jpg'}`;
@@ -103,15 +105,17 @@ async function loadImage(name) {
 }
 const fail = msg => { $('#load').classList.remove('off'); $('#load').textContent = msg; };
 
-if (!self.THREE || !self.VOIE || !self.MESSIER) fail('Le moteur 3D n’a pas pu se charger. Vérifiez votre connexion, puis rechargez la page.');
+if (!self.THREE || !self.VOIE || !self.LIFE || !self.MESSIER) fail('Le moteur 3D n’a pas pu se charger. Vérifiez votre connexion, puis rechargez la page.');
 else Promise.all(NAMES.map(loadImage)).then(l => start(Object.fromEntries(l))).catch(e => {
   console.error(e);
   fail(/WebGL/i.test(e.message) ? 'La 3D (WebGL) est désactivée dans ce navigateur. Activez-la, puis rechargez la page.' : 'Le chargement a échoué. Rechargez la page pour réessayer.');
 });
 
 /* ---------- Shaders ---------- */
-const VERT = `varying vec2 vUv;varying vec3 vN,vW,vP,vV,vO;
-void main(){vUv=uv;vP=position;vO=mat3(modelMatrix)*position;vN=normalize(mat3(modelMatrix)*normal);vW=(modelMatrix*vec4(position,1.)).xyz;
+const VERT = `varying vec2 vUv;varying vec3 vN,vW,vP,vV,vO,vS;
+void main(){vUv=uv;vP=position;mat3 m=mat3(modelMatrix);vO=m*position;vS=vO/length(m[0]);
+  vN=normalize(m*(normal/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])))); // juste aussi pour une planète aplatie
+  vW=(modelMatrix*vec4(position,1.)).xyz;
   vec4 v=modelViewMatrix*vec4(position,1.);vV=-(v.xyz*mat3(viewMatrix));gl_Position=projectionMatrix*v;}`;
 /* Tout est calculé en lumière linéaire HDR ; le passage à l'écran se fait dans FINAL */
 const COLOR = `vec3 lin(vec3 c){return pow(c,vec3(2.2));}`;
@@ -120,7 +124,7 @@ float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
     mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<OCT;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}`;
-const PLANET = `uniform sampler2D map;uniform vec4 rim;uniform vec3 star;uniform float amb,bump,lit,heat;varying vec2 vUv;varying vec3 vN,vW,vV,vP;
+const PLANET = `uniform sampler2D map;uniform vec4 rim,tone;uniform vec3 star,dusk;uniform float amb,bump,lit,heat;varying vec2 vUv;varying vec3 vN,vW,vV,vP,vO,vS;
 #ifdef EARTH
 uniform sampler2D night,sea,clouds;uniform vec3 hit;uniform float drift,age,ash,cook,ice,rain,tick;
 #define OCT 4
@@ -128,6 +132,14 @@ ${NOISE}
 #endif
 #ifdef RING
 uniform sampler2D ring;uniform vec3 axis;
+#endif
+#ifdef TURB
+uniform float turb,fine,time;
+#define OCT 4
+${NOISE}
+#endif
+#ifdef OCC
+uniform vec4 occ[OCC];
 #endif
 ${COLOR}
 void main(){
@@ -143,11 +155,30 @@ void main(){
   N=normalize(abs(dt)*N-sign(dt)*(dh.x*a1+dh.y*a2));
   #endif
   float nl=dot(N,L),day=smoothstep(-.1,.3,nl),sun=max(nl,0.);
-  vec3 base=lin(texture2D(map,vUv).rgb),c;
+  vec2 at=vUv;float grain=1.;
+  #ifdef TURB
+  /* Nuages : la carte ondule doucement et reçoit, de près, des filets plus fins que ses propres pixels */
+  if(fine>.5){vec3 q=normalize(vP);float px=fwidth(vP.x)+fwidth(vP.y)+fwidth(vP.z),n1=noise(q*vec3(11.,34.,11.)+vec3(0.,time,0.)),n2=noise(q*vec3(11.,34.,11.)+vec3(40.,-time,9.));
+    at+=vec2(n1-.5,(n2-.5)*.4)*.0045*turb;vec3 w=vec3(n1,n2,n1)*5.;
+    grain+=((noise(q*vec3(42.,190.,42.)+w)-.5)*.34*clamp(1.6-px*70.,0.,1.)+(noise(q*vec3(105.,430.,105.)+w*2.5)-.5)*.3*clamp(1.4-px*170.,0.,1.))*turb;}
+  #endif
+  vec3 base=lin(texture2D(map,at).rgb)*grain,c;
+  #ifdef SPOT
+  /* La Grande Tache est plus rouge que sur la carte */
+  vec2 e=(at-vec2(.367,.39))/vec2(.03,.034);base*=mix(vec3(1.),vec3(1.06,.72,.54),smoothstep(1.15,.2,length(e)));
+  #endif
+  base=max(mix(vec3(dot(base,vec3(.3,.59,.11))),base,tone.a),0.)*tone.rgb;
   float shade=1.;
+  #ifdef OCC
+  /* Éclipses : ombre des lunes sur leur planète, et de la planète sur ses lunes */
+  for(int i=0;i<OCC;i++){vec3 o=occ[i].xyz-vO;float a=dot(o,L);if(a>0.)shade*=smoothstep(.86,1.1,length(o-L*a)/max(occ[i].w,1e-9));}
+  #if OCC==1
+  shade=mix(.14,1.,shade); // une lune éclipsée reste devinable
+  #endif
+  #endif
   #ifdef RING
-  float d=dot(L,axis),t=-dot(G,axis)/d;
-  if(t>0.){float q=(length(G+L*t)-1.236)/1.091;if(q>0.&&q<1.)shade=1.-.8*texture2D(ring,vec2(q,.5)).a;}
+  float d=dot(L,axis),t=-dot(vS,axis)/d;
+  if(t>0.){float q=(length(vS+L*t)-1.236)/1.091;if(q>0.&&q<1.)shade*=1.-.8*texture2D(ring,vec2(q,.5)).a;}
   #endif
   #ifdef EARTH
   float cl=texture2D(clouds,vUv+vec2(drift,0.)).r,sh=texture2D(clouds,vUv+vec2(drift+.0022,-.001)).r;
@@ -176,6 +207,15 @@ void main(){
   c+=pow(max(n.r-.2,0.)*1.5,1.5)*vec3(1.5,.92,.45)*(1.-day*lit)*(1.-cl*.7)*(1.-frost*ice)*(1.-dry)*(1.-ash)*(age<0.?1.:0.)*(1.-.8*rain)*(1.+.5*(1.-lit));
   c+=glow*(1.-.75*ash);
   #else
+  float mu=max(dot(G,V),0.);
+  #ifdef DUST
+  /* Sol poudreux sans air : le disque reste clair jusqu'au bord, comme la pleine Lune */
+  float mu0=max(dot(G,L),0.);sun*=mix(1.,2./(mu0+mu+.08),.42);
+  #endif
+  #ifdef GAS
+  /* Brume au-dessus des nuages : le disque s'assombrit vers le bord */
+  sun*=.42+.62*sqrt(mu);
+  #endif
   c=base*(sun*1.3*shade+amb)*star*lit;
   c+=base*star*vec3(.5,.7,1.)*(1.-lit)*.16*(.25+.75*max(dot(N,V),0.));
   if(heat>0.)c+=mix(vec3(1.6,.22,.03),vec3(3.2,1.3,.4),heat*.5)*heat*pow(clamp(1.15-dot(base,vec3(.7)),0.,1.),2.5);
@@ -184,23 +224,36 @@ void main(){
   c+=base*smoothstep(.22,.6,base.r-base.b)*2.6;
   #endif
   float f=pow(1.-max(dot(G,V),0.),3.),gd=dot(G,L);
-  vec3 air=mix(vec3(.9,.45,.25),rim.rgb,smoothstep(-.1,.22,gd));
-  c+=air*f*rim.a*smoothstep(-.1,.45,gd)*1.25*lit;
+  vec3 air=mix(dusk,rim.rgb,smoothstep(-.1,.22,gd));
+  #ifdef GAS
+  f*=.3;
+  #endif
+  c+=air*f*rim.a*smoothstep(-.1,.45,gd)*1.25*lit*shade;
   gl_FragColor=vec4(c,1.);
 }`;
-const HALO = `uniform vec4 rim;uniform float lit;varying vec3 vN,vW,vV;
+const HALO = `uniform vec4 rim;uniform vec3 dusk;uniform float lit,top;varying vec3 vN,vW,vV;
 void main(){vec3 N=normalize(vN),V=normalize(vV);
-  float d=dot(N,normalize(-vW)),f=pow(clamp(-dot(N,V)*2.2,0.,1.),3.2),l=smoothstep(-.15,.6,d);
-  gl_FragColor=vec4(mix(vec3(.9,.45,.25),rim.rgb,smoothstep(-.1,.22,d)),f*l*rim.a*.6*lit);}`;
-const RINGS = `uniform sampler2D ring;uniform vec3 axis;uniform float R,lit;varying vec3 vW,vV,vO;
+  float d=dot(N,normalize(-vW)),f=pow(clamp(-dot(N,V)*top,0.,1.),3.2),l=smoothstep(-.15,.6,d);
+  gl_FragColor=vec4(mix(dusk,rim.rgb,smoothstep(-.1,.22,d)),f*l*rim.a*.6*lit);}`;
+const RINGS = `uniform sampler2D ring;uniform vec3 axis;uniform float R,lit,flat_;varying vec3 vW,vV,vO;
 ${COLOR}
+float line(float x){float i=floor(x),f=x-i;return mix(fract(sin(i*12.9898)*43758.5453),fract(sin((i+1.)*12.9898)*43758.5453),f*f*(3.-2.*f));}
 void main(){
   float q=(length(vO)/R-1.236)/1.091;if(q<0.||q>1.)discard;
   vec4 t=texture2D(ring,vec2(q,.5));
-  vec3 L=normalize(-vW),o=-vO;float a=dot(o,L),b=length(o-L*a)/R;
-  float shade=a>0.?mix(.03,1.,smoothstep(.97,1.03,b)):1.;
-  float side=sign(dot(L,axis))*sign(dot(normalize(vV),axis));
-  gl_FragColor=vec4(lin(t.rgb)*1.7*lit*shade*(side>0.?1.:.35),t.a);
+  /* De près, des sillons plus fins que ceux de l'image */
+  float px=fwidth(q),g=(line(q*420.)-.5)*clamp(1.5-px*420.,0.,1.)+(line(q*1500.)-.5)*clamp(1.5-px*1500.,0.,1.);
+  float thick=clamp(t.a*(1.+.45*g),0.,.985);
+  vec3 L=normalize(-vW),V=normalize(vV);float dl=dot(L,axis),dv=dot(V,axis);
+  /* Ombre de Saturne, aplatie elle aussi */
+  vec3 S=normalize(L+axis*dl*(1./(1.-flat_)-1.)),o=-vO;float a=dot(o,S),b=length(o-S*a)/R;
+  float shade=a>0.?mix(.012,1.,smoothstep(.985,1.012,b)):1.;
+  /* Face éclairée : la glace réfléchit. Face à l'ombre : la lumière traverse les parties fines, les plus denses restent sombres */
+  float through=dl*dv>0.?1.:.12+1.5*thick*(1.-thick);
+  float back=pow(max(dot(-V,L),0.),6.); // à contre-jour, la poussière s'illumine
+  vec3 c=lin(t.rgb)*vec3(1.98,1.8,1.55)*(1.+.7*g)*(through+back*(1.-thick)*1.6);
+  float seen=1.-pow(1.-thick,1./max(abs(dv),.3)); // vus par la tranche, ils paraissent plus denses
+  gl_FragColor=vec4(c*lit*shade,seen);
 }`;
 const SUN = `uniform sampler2D map;uniform vec4 hue;uniform float time,power;varying vec2 vUv;varying vec3 vN,vW,vP,vV;
 #define OCT 4
@@ -325,7 +378,7 @@ function start(img) {
   sky.scale.setScalar(2000); sky.rotation.copy(tiltSky); sky.renderOrder = -2; scene.add(sky);
 
   const FX = { px: { value: 1 }, flash: 0, shake: 0, blur: 0 };
-  const DPR = { value: 1 }, FINE = { value: 1 }; // DPR : pixels par point ; FINE : longueur des pas le long d'un rayon de lumière
+  const DPR = { value: 1 }, FINE = { value: 1 }, CLOSE = { value: 1 }, WIND = { value: 0 }; // DPR : pixels par point ; FINE : longueur des pas le long d'un rayon de lumière ; CLOSE : détails fins des nuages ; WIND : temps des nuages
   const clouds = [], REAL = { value: 0 }; // REAL : 0 = échelle adaptée, 1 = échelle réelle
   const STRETCH = `uniform float real;float stretch(float r){return exp(mix(log(r),log(${AU.toFixed(3)}*pow(r/26.,${(1 / .42).toFixed(5)})),real));}`;
   const cloud = (n, fill, vert, frag, parent = scene) => {
@@ -347,7 +400,7 @@ function start(img) {
   `varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb*c.a*pow(max(1.-d,0.),1.6)*1.6,1.);}`);
 
   /* Mondes : le système solaire, la galaxie et les autres systèmes ; un seul est affiché à la fois */
-  const sol = { id: 'systeme-solaire', hash: '', name: 'Système solaire', parent: 'voie-lactee', dist: 240, pace: 50, light: [1, 1, 1], k: 26, p: .42, bodies: SOL };
+  const sol = { id: 'systeme-solaire', hash: '', name: 'Système solaire', parent: 'voie-lactee', dist: 240, pace: 50, light: [1, 1, 1], k: 26, p: .42, bodies: [...SOL, ...self.LIFE.COMETS] };
   /* Comparateur : copies des astres, à leurs vraies proportions, loin de l'origine pour que la lumière vienne de côté */
   const twin = (b, km, more) => { const { el, of, ring, ...o } = b; return { ...o, ring, twin: true, mute: false, km, big: 1, tilt: b.tilt || 0, at: [0, 0, 0], ...more }; };
   const MEAN = { terre: 6371, mars: 3389.5, jupiter: 69911, saturne: 58232, uranus: 25362, neptune: 24622, soleil: 695700 };
@@ -357,7 +410,7 @@ function start(img) {
       giant('sirius', 'Sirius', 1.71, [.75, .95, 1.5, .95], ['#fff', '#9fc0ff'], '#bcd2ff', 28), giant('rigel', 'Rigel', 79, [.62, .85, 1.6, 1], ['#fff', '#7fa8ff'], '#9fbfff', 31), giant('betelgeuse', 'Bételgeuse', 764, [1.1, .22, .05, .94], ['#ffb070', '#d8391a'], '#ff8a5c', 34)] };
   const WORLDS = [sol, ...VOIE.worlds, duel], SH = VOIE.shaders(NOISE);
   WORLDS.forEach(w => { w.root = new THREE.Group(); w.root.visible = false; scene.add(w.root); });
-  let world = sol, BODIES = SOL;
+  let world = sol, BODIES = sol.bodies;
 
   const belt = cloud(3200, (p, s, i) => {
     const a = 2.15 + 1.1 * (Math.random() + Math.random()) / 2, r = squash(a);
@@ -376,7 +429,8 @@ function start(img) {
   const holeSky = () => ({ sky: galaxy.texture, at: new THREE.Vector3(), sun: new THREE.Vector4(0, 0, 0, 0), inv: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(tiltSky).invert()) });
   const holeMat = unit => { const m = mat(SH.HOLE, { ...holeSky(), time: 0, unit }, { transparent: true, depthWrite: false }); m.uniforms.fine = FINE; return m; };
   const bakes = {};
-  const planet = (u, defines = { BUMP: 1 }) => mat(PLANET, { lit: 1, heat: 0, ...u }, { defines });
+  const DUSK = [.9, .45, .25];
+  const planet = (u, defines = { BUMP: 1 }) => { const m = mat(PLANET, { lit: 1, heat: 0, tone: vec4([1, 1, 1, 1]), dusk: new THREE.Vector3(...DUSK), ...u }, { defines }); if (defines.TURB) { m.uniforms.fine = CLOSE; m.uniforms.time = WIND; } return m; };
   function bake(b) {
     if (b.paint != null) {
       if (bakes[b.id]) return bakes[b.id];
@@ -408,7 +462,8 @@ function start(img) {
     } else if (b.hole) {
       b.mesh = new THREE.Mesh(plane, holeMat(1.35));
       b.mesh.scale.setScalar(44); facing.push([w, b.mesh]);
-    } else if (b.star) {
+    } else if (b.comet) life.comet(b, i);
+    else if (b.star) {
       const hue = vec4(b.hue || [1, 1, 1, 0]);
       b.mesh = new THREE.Mesh(ball, mat(SUN, { map: sunMap, hue, time: 0, power: 1 }));
       /* Couronne dessinée avant les planètes : elle ne les teinte pas */
@@ -420,23 +475,35 @@ function start(img) {
       if (b.bake?.kind === 2) defines.LAVA = 1;
       if (b.id === 'terre') { defines.EARTH = 1; Object.assign(u, { night: tex('nuit'), sea: tex('mer'), clouds: tex('nuages'), drift: 0, hit: new THREE.Vector3(0, 1, 0), age: -1, ash: 0, cook: 0, ice: 0, rain: 0, tick: 0 }); }
       if (b.ring) { defines.RING = 1; Object.assign(u, { ring: ringMap, axis }); }
+      if (b.tone) u.tone = vec4(b.tone);
+      const dusk = u.dusk = new THREE.Vector3(...(b.dusk || DUSK));
+      if (b.gas || b.bake?.kind === 0) defines.GAS = 1;
+      if (b.dust) defines.DUST = 1;
+      if (b.turb) { defines.TURB = 1; u.turb = b.turb; }
+      if (b.id === 'jupiter') defines.SPOT = 1;
+      /* Qui peut faire de l'ombre à qui. Pas la Lune : ses distances compressées donneraient une éclipse par mois */
+      if (w === sol && b.id !== 'lune') {
+        b.shade = b.of != null ? [SOL[b.of]] : SOL.filter(m => m.of === SOL.indexOf(b) && m.id !== 'lune');
+        if (b.shade.length) { defines.OCC = b.shade.length; u.occ = b.shade.map(() => new THREE.Vector4()); }
+      }
       b.mesh = new THREE.Mesh(ball, planet(u, defines));
       if (b.rim[3] > .13) {
-        const h = new THREE.Mesh(ball, mat(HALO, { rim: vec4(b.rim), lit: 1 }, { side: THREE.BackSide, ...add }));
-        h.scale.setScalar(b.R * (b.R > 1.5 ? 1.03 : 1.07)); g.add(h); b.halo = h;
+        const h = new THREE.Mesh(ball, mat(HALO, { rim: vec4(b.rim), lit: 1, dusk, top: b.air ? .8 / Math.sqrt(1 - b.air ** -2) : 2.2 }, { side: THREE.BackSide, ...add }));
+        h.scale.setScalar(b.R * (b.air || (b.R > 1.5 ? 1.03 : 1.07))); h.scale.y *= 1 - (b.flat || 0); g.add(h); b.halo = h;
       }
       if (b.ring) {
-        b.rings = new THREE.Mesh(new THREE.RingGeometry(b.R * 1.236, b.R * 2.327, 160, 1), mat(RINGS, { ring: ringMap, axis, R: b.R, lit: 1 }, { side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+        b.rings = new THREE.Mesh(new THREE.RingGeometry(b.R * 1.236, b.R * 2.327, 160, 1), mat(RINGS, { ring: ringMap, axis, R: b.R, lit: 1, flat_: b.flat || 0 }, { side: THREE.DoubleSide, transparent: true, depthWrite: false }));
         b.rings.rotation.x = -Math.PI / 2; g.add(b.rings);
       }
     }
     if (b.el) {
       /* Orbite : traîne lumineuse derrière la planète */
-      const N = 480, at = k => toScene(kepler(b.el, k / N * TAU, q), new THREE.Vector3(), w), q = {};
+      const N = 480, mean = k => k / N - b.el[1] * Math.sin(k / N * TAU) / TAU; // points serrés près du Soleil, où l'orbite tourne court
+      const at = k => toScene(kepler(b.el, mean(k) * TAU, q), new THREE.Vector3(), w), q = {};
       const pts = [], dir = [], us = [], ix = [];
       for (let k = 0; k <= N; k++) {
         const v = at(k), n = at(k + 1).sub(at(k - 1)).normalize();
-        for (const side of [-1, 1]) { pts.push(v.x, v.y, v.z); dir.push(n.x, n.y, n.z); us.push(k / N, side); }
+        for (const side of [-1, 1]) { pts.push(v.x, v.y, v.z); dir.push(n.x, n.y, n.z); us.push(mean(k), side); }
         if (k < N) ix.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2);
       }
       const og = new THREE.BufferGeometry(), attr = (n, a, z) => og.setAttribute(n, new THREE.Float32BufferAttribute(a, z));
@@ -453,8 +520,9 @@ function start(img) {
     }
     if (b.of != null) { b.track = new THREE.LineLoop(circle, new THREE.LineBasicMaterial({ color: rgb(b.tint).multiplyScalar(.13), ...add })); b.track.visible = false; b.track.renderOrder = -1; w.root.add(b.track); b.ang = nowDays() / b.P * TAU % TAU; }
     b.s = 1;
-    if (!b.dot && !b.hole) b.mesh.scale.setScalar(b.R);
+    if (!b.dot && !b.hole) { b.mesh.scale.setScalar(b.R); b.mesh.scale.y *= 1 - (b.flat || 0); }
     g.add(b.mesh);
+    if (w === sol) { if (b.star) life.sun(b); if (b.aurora) life.aurora(b); }
     });
   }
 
@@ -532,6 +600,7 @@ function start(img) {
     const made = []; picks = BODIES.map((b, i) => {
       const [p, dot] = button(b.short || b.name, b.ring ? 'ring' : b.hole ? 'hole' : b.star || b.dot ? 'sun' : '', b.thumb);
       if (b.of != null) { let q = made[b.of]; while (q.nextSibling?.classList.contains('moon')) q = q.nextSibling; q.after(p); p.classList.add('moon'); p.hidden = true; }
+      if (b.comet) p.hidden = true;
       made[i] = p;
       if (b.id && img[b.id]) { p.dataset.id = b.id; dot.style.backgroundImage = `url("${img[b.id].src}")`; }
       else { dot.style.background = `radial-gradient(circle at 38% 35%,${b.sw[0]},${b.sw[1]} 70%)`; dot.style.setProperty('--glow', b.tint); }
@@ -587,14 +656,15 @@ function start(img) {
     const gap = from.p.distanceTo(place()), mid = Math.sqrt(from.d * d);
     flight = { from, k: 0, dur: calm ? .01 : dur, f0: frame, th0: th, turn: wrap(frame + th - from.th), hump: focus < 0 ? 0 : Math.log(Math.max(1, .75 * gap / mid)) };
     idle = 0; sharpen(next);
-    picks.forEach((p, i) => { if (!world.duel) p.ariaPressed = i === focus; if (BODIES[i].of != null) p.hidden = BODIES[i].of !== family(); });
+    picks.forEach((p, i) => { if (!world.duel) p.ariaPressed = i === focus; if (BODIES[i].of != null) p.hidden = BODIES[i].of !== family(); if (BODIES[i].comet) p.hidden = i !== focus; });
     html.style.setProperty('--tint', focus < 0 ? '#f3f1ec' : BODIES[focus].tint);
     mark();
   }
   function mark() { try { history.replaceState(null, '', '#' + (act?.id || BODIES[focus]?.id || world.hash)); } catch { /* sans effet hors navigateur classique */ } }
   /* Vitesse du temps à laquelle un tour complet dure au moins une minute */
   const calmPace = b => clamp(100 * Math.log(24 * (b.el ? 360 * 36525 / b.el[6] : b.P || b.orbit2?.P || 90) / 60) / Math.log(365.25 * 24), 0, world === sol ? 36 : 100);
-  function goTo(i) {
+  /* show : ce qui change quand on vient admirer un phénomène plutôt que l'astre */
+  function goTo(i, show) {
     if (world.duel) return choose(i);
     if (warp || act) return;
     const b = BODIES[i], slow = calmPace(b);
@@ -602,17 +672,40 @@ function start(img) {
       if (saved === null) { if (sliderGoal > slow) { saved = sliderGoal; sliderGoal = slow; } } // le temps ralentit à l'approche
       else sliderGoal = Math.min(saved, slow);
     }
-    fly(i, b.from ? b.from[0] : b.el || b.of != null ? Math.PI - .85 : world.galaxy && !b.hole ? -1.95 : cam.th + frame, b.from ? b.from[1] : b.ring ? .3 : b.dot ? b.hole || b.gal ? .5 : .24 : b.hole ? .13 : .16, viewDist(b), b.dot ? 2 : real.on ? 5 : 2.4);
+    if (b.star && world === sol && focus !== i) life.soon(3); // une éruption accueille le visiteur
+    fly(i, show?.th ?? b.from?.[0] ?? (b.comet ? 1.95 : b.el || b.of != null ? Math.PI - .85 : world.galaxy && !b.hole ? -1.95 : cam.th + frame), show?.ph ?? b.from?.[1] ?? (b.comet ? .75 : b.ring ? .3 : b.dot ? b.hole || b.gal ? .5 : .24 : b.hole ? .13 : .16), viewDist(b) * (show?.near || 1), b.dot ? 2 : real.on ? 5 : 2.4);
     hint(); if (tour) return;
     const el = $('#info'), row = (k, v, id) => {
       const d = document.createElement('div'), dd = tell(document.createElement('dd'), v); d.className = /^(Distance|Voyager|Sa lumière|Si la|Étoiles|Diamètre visible|Galaxies|Longueur)/.test(k) && world.map || k.startsWith('Si la') ? 'wide' : '';
       if (id) dd.id = id; d.append(tell(document.createElement('dt'), k), dd); return d;
     };
-    tell(el.querySelector('h2'), b.name.replace(/-/g, '\u2011')).classList.toggle('long', b.name.length > 8); tell(el.querySelector('p'), b.text);
-    el.querySelector('dl').replaceChildren(...(real.on ? marble(b, i) : b.facts).map(([k, v]) => row(k, v)), ...(world === sol && b.of == null ? [row(i === EARTH ? 'Du Soleil' : 'De la Terre', '', 'far')] : []));
-    $('#note').hidden = !b.note && !b.imagined && !b.paint && b.paint !== 0; tell($('#note'), b.note || (b.imagined ? 'Aspect imaginé : personne ne l’a encore vue de près.' : 'Surface dessinée d’après les photos des sondes.')); $('#enter').hidden = !b.to; if (b.to) tell($('#enter'), b.enter);
+    const name = show?.name || b.name, note = show?.note || b.note || (b.comet ? b.quiet ? 'Loin du Soleil, elle dort : ni chevelure, ni queue.' : 'Noyau et queue agrandis pour être visibles.' : b.imagined ? 'Aspect imaginé : personne ne l’a encore vue de près.' : b.paint != null ? 'Surface dessinée d’après les photos des sondes.' : '');
+    tell(el.querySelector('h2'), name.replace(/-/g, '\u2011')).classList.toggle('long', name.length > 8); tell(el.querySelector('p'), show?.text || b.text);
+    el.querySelector('dl').replaceChildren(...(show?.facts || (real.on ? marble(b, i) : b.comet ? passages(b) : b.facts)).map(([k, v]) => row(k, v)), ...(world === sol && b.of == null && !show ? [row(i === EARTH ? 'Du Soleil' : 'De la Terre', '', 'far')] : []));
+    $('#note').hidden = !note; tell($('#note'), note); $('#enter').hidden = !b.to; if (b.to) tell($('#enter'), b.enter);
     el.scrollTop = 0; el.classList.add('on');
     picks[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  /* ---------- Comètes, et phénomènes à admirer depuis le menu ---------- */
+  const monthFmt = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+  const passages = b => { const k = Math.ceil((t - b.t0) / b.P), at = n => monthFmt.format(J2000 + (b.t0 + n * b.P) * DAY); return [['Noyau', b.size], ['Un tour en', b.turn], ['Dernier passage', at(k - 1)], ['Prochain passage', at(k)]]; };
+  const SHOWS = {
+    aurores: { at: () => EARTH, name: 'Aurores', near: .68, text: 'Le vent du Soleil frappe l’air près des pôles, qui se met à briller. Les éruptions solaires les renforcent.',
+      facts: [['Altitude', '100 à 300 km'], ['Vert, rouge', 'Oxygène'], ['Violet', 'Azote'], ['Aussi sur', 'Jupiter']], note: 'Hauteur et éclat exagérés pour être visibles d’aussi loin.' },
+    eruption: { at: () => 0, name: 'Éruptions', text: 'Des boucles de gaz brûlant s’élèvent, plus grandes que la Terre. Parfois, l’une d’elles casse et part dans l’espace.',
+      facts: [['Vitesse max.', '3 000 km/s'], ['Vers la Terre', '1 à 3 jours'], ['Effet ici', 'Aurores'], ['Pic tous les', '11 ans']], note: 'Images accélérées : en vrai, une éruption dure des heures.' },
+    comete: { at: () => BODIES.reduce((best, b, i) => { const r = b => Math.hypot(b.au.x, b.au.y, b.au.z); return b.comet && (best < 0 || r(b) < r(BODIES[best])) ? i : best; }, -1) }, // la plus proche du Soleil, donc la plus belle
+  };
+  function admire(id) {
+    if (world !== sol) return travel(sol.id, () => admire(id));
+    if (real.on) setReal(false);
+    const s = SHOWS[id], b = BODIES[EARTH];
+    if (id === 'aurores') { // au-dessus du pôle Nord, un peu du côté de la nuit
+      v3.set(0, 1, 0).applyQuaternion(b.group.quaternion).addScaledVector(b.pos, 1 / b.pos.length()).normalize();
+      s.ph = Math.asin(v3.y); s.th = Math.atan2(-v3.z, v3.x) - b.lon;
+    }
+    goTo(s.at(), s.name && s);
   }
 
   /* ---------- Échelle réelle ---------- */
@@ -630,7 +723,8 @@ function start(img) {
     if (on === real.on || on && world !== sol) return;
     real.on = on; $('#real').ariaPressed = on;
     if (tour) return;
-    if (focus >= 0) goTo(focus); else fly(-1, wrap(frame + cam.th), world.ph || .5, homeDist(), 2.5);
+    if (BODIES[focus]?.comet) goHome(); // trop petite pour être vue à sa vraie taille
+    else if (focus >= 0) goTo(focus); else fly(-1, wrap(frame + cam.th), world.ph || .5, homeDist(), 2.5);
     hint();
   }
   $('#real').onclick = () => { if (!warp) setReal(!real.on); };
@@ -663,6 +757,8 @@ function start(img) {
   const setScale = k => { real.k = REAL.value = sol.real = k; real.on = !!k; };
   const SCENES = self.SCENES({ THREE, SOL, sol, group: WORLDS.find(w => w.group), EARTH, AU, KM, FX, NOISE, BULGE: SH.BULGE, mat, add, plane, facing, camera, clamp, mix, smooth, calm, tex, planet, setScale, goal, fly: (...a) => fly(...a),
     soft, hole: () => holeMat(1) });
+  const life = self.LIFE({ THREE, NOISE, sol, mat, add, plane, planet, facing, camera, px: FX.px, clamp, mix, smooth, calm, tex });
+  window.vivant = life.state; // lu par les tests
   function setBars(n) { $('#steps').replaceChildren(...Array.from({ length: n }, () => { const s = document.createElement('span'); s.append(document.createElement('i')); return s; })); return [...$('#steps').querySelectorAll('i')]; }
   const speak = text => { const say = $('#say'); say.classList.remove('in'); void say.offsetWidth; tell(say, text); say.classList.add('in'); };
   const setTplay = (on, end) => { $('#tplay path').setAttribute('d', end ? AGAIN : on ? PAUSE : PLAY); $('#tplay').ariaLabel = end ? 'Rejouer' : on ? 'Mettre en pause' : 'Reprendre'; };
@@ -740,6 +836,7 @@ function start(img) {
     menu.close();
     if (go === 'visite') startTour(); else if (go === 'comparer' || go === 'messier') travel(go);
     else if (MESSIER.where(go)) seek(go);
+    else if (SHOWS[go]) admire(go);
     else if (go === 'reelle') world === sol ? setReal(true) : travel(sol.id, () => setReal(true));
     else startAct(go);
   };
@@ -882,7 +979,7 @@ function start(img) {
   function fit() {
     const [scale, samples, fine] = LEVELS[level], dpr = Math.max(.75, Math.min(devicePixelRatio || 1, 2) * scale);
     gl.setPixelRatio(dpr); gl.setSize(W, H, false); buffers(gl.domElement.width, gl.domElement.height, samples);
-    DPR.value = dpr; FINE.value = fine; html.dataset.quality = level; wiped = true;
+    DPR.value = dpr; FINE.value = fine; CLOSE.value = level < 4 ? 1 : 0; html.dataset.quality = level; wiped = true;
   }
   function settle(to = level) { times = []; spent = 0; skip = 300; if (to !== level) { level = to; steady = 0; fit(); } }
   /* À appeler avant de dessiner : changer la taille de l'image l'efface */
@@ -976,9 +1073,10 @@ function start(img) {
         const M = meanAnomaly(b.el, t);
         toScene(kepler(b.el, M, b.au), b.pos, world); b.lon = Math.atan2(b.au.y, b.au.x);
         const u = b.orbit.material.uniforms; u.head.value = ((M / TAU) % 1 + 1) % 1;
+        if (b.comet) toScene(kepler(b.el, M + .0005, {}), b.heading ||= new THREE.Vector3(), world).sub(b.pos).normalize(); // sens de la course
         if (!b.star) b.mesh.material.uniforms.amb.value = .008 + .16 * far; // contre-jour adouci vu de loin
         u.fat.value = mix(u.fat.value, i === hover ? 3.2 : 2, ease(10));
-        u.force.value = mix(u.force.value, i === hover ? 2.4 : focus < 0 ? 1 : i === focus ? 0 : .25, ease(8));
+        u.force.value = mix(u.force.value, i === hover ? 2.4 : (focus < 0 ? 1 : i === focus ? 0 : .25) * (b.comet ? .4 : 1), ease(8));
       }
       b.k = mix(b.k, mix(1, b.big, far * (1 - REAL.value)) * (i === hover && focus < 0 ? 1.2 : 1), ease(12));
       b.s = b.fit ?? b.k * shrink(b, world === sol ? REAL.value : 0); b.group.scale.setScalar(b.s);
@@ -994,7 +1092,7 @@ function start(img) {
     clouds.forEach(u => { u.time.value = clock; });
     if (world === sol) {
     SOL[EARTH].mesh.material.uniforms.drift.value = (clock * .0006) % 1; SOL[EARTH].mesh.material.uniforms.tick.value = clock % 900;
-    belt.time.value = t;
+    belt.time.value = t; WIND.value = clock * .06;
     FX.flash = FX.shake = FX.blur = 0;
     if (act) playAct(dt);
     SOL.forEach(b => {
@@ -1005,7 +1103,9 @@ function start(img) {
       b.pos.copy(p.pos).addScaledVector(v3, md); b.mesh.rotation.y = b.ang + Math.PI; b.lon = p.lon;
       b.group.visible = near; b.track.visible = near && !act && b.of === family(); b.track.position.copy(p.pos); b.track.scale.setScalar(md); if (b.of !== EARTH) b.track.quaternion.copy(p.group.quaternion); else b.track.rotation.x = -.08;
     });
+    SOL.forEach(b => { b.shade?.forEach((o, i) => { b.mesh.material.uniforms.occ.value[i].set(o.pos.x - b.pos.x, o.pos.y - b.pos.y, o.pos.z - b.pos.z, o.group.visible ? o.R * o.s : 0); }); });
     act?.late?.(act.s, act.play ? dt : 0, clock);
+    life.update({ dt, clock, act, real: REAL.value, near: b => b.R * b.s * pxPer(b.pos), focus: BODIES[focus], line: LINE.value, thrift: level > 2 });
     } else if (act) { FX.flash = FX.shake = FX.blur = 0; playAct(dt); }
 
     /* Caméra */
@@ -1059,7 +1159,7 @@ function start(img) {
       b.w ||= el.offsetWidth;
       if (b.mesh.geometry === ball || b.mesh.geometry === pebble) { const g = r > 60 ? ball : pebble; b.mesh.geometry = g; if (b.halo) b.halo.geometry = g; } // de loin, une sphère plus simple suffit
       const x = pt.x - b.w / 2, y = pt.y + r * (b.ring ? 1.25 : 1) + 5;
-      let on = pt.ok && !b.mute && (!b.messier || b.fame || cam.d < world.dist * .4) && !warp && b.group.visible && (b.of == null || b.of === family()) && (!act || i === act.aim) && (!world.duel || r < 7) && ((focus < 0 || (b.dot || real.on || b.of != null) && i !== focus && !(open && !small && pt.x > W * .58)) && !(flight && flight.k < .6) || i === hover);
+      let on = pt.ok && !b.mute && (!b.messier || b.fame || cam.d < world.dist * .4) && !warp && b.group.visible && (b.of == null || b.of === family()) && (!act || i === act.aim) && !(b.quiet && i !== hover) && (!world.duel || r < 7) && ((focus < 0 || (b.dot || real.on || b.of != null) && i !== focus && !(open && !small && pt.x > W * .58)) && !(flight && flight.k < .6) || i === hover);
       if (on && i !== hover) on = !boxes.some(q => x < q[0] + q[2] && x + b.w > q[0] && y < q[1] + 21 && y + 21 > q[1]);
       if (on) boxes.push([x, y, b.w + 4]);
       el.className = on ? i === hover ? 'on hot' : 'on' : '';
@@ -1067,7 +1167,7 @@ function start(img) {
     });
 
     /* Distance en direct */
-    if (world === sol && focus >= 0 && BODIES[focus].of == null && !tour && !act && ++tick % 12 === 0) {
+    if (world === sol && $('#far') && focus >= 0 && BODIES[focus].of == null && !tour && !act && ++tick % 12 === 0) {
       const a = BODIES[focus].au, o = focus === EARTH ? BODIES[0].au : BODIES[EARTH].au;
       $('#far').textContent = `${num(Math.hypot(a.x - o.x, a.y - o.y, a.z - o.z) * 149.5979)} M km`;
     }
@@ -1078,9 +1178,9 @@ function start(img) {
   /* Entrée en scène, ou arrivée directe sur un astre (#saturne) */
   const first = location.hash.slice(1); // lu avant que l'entrée en scène ne réécrive l'adresse
   const route = to => {
-    const h = typeof to === 'string' ? to : location.hash.slice(1), i = SOL.findIndex(b => b.id === h), w = WORLDS.find(w => w.hash === h);
+    const h = typeof to === 'string' ? to : location.hash.slice(1), i = sol.bodies.findIndex(b => b.id === h), w = WORLDS.find(w => w.hash === h);
     if (tour || act) return;
-    if (SCENES[h]) return startAct(h); if (MESSIER.where(h)) return seek(h);
+    if (SCENES[h]) return startAct(h); if (SHOWS[h]) return admire(h); if (MESSIER.where(h)) return seek(h);
     if (i >= 0) { if (world !== sol) travel(sol.id, () => goTo(i)); else if (i !== focus) goTo(i); }
     else if (w && (h || world !== sol)) travel(w.id);
   };
