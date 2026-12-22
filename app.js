@@ -876,7 +876,7 @@ function start(img) {
   $('#close').onclick = () => goHome();
 
   function zoom(f) {
-    idle = 0;
+    idle = 0; learn(1);
     if (warp) return;
     if (act) { act.zoom = clamp((act.zoom || 1) * f, .45, 2.2); return; }
     if (focus < 0) {
@@ -921,20 +921,64 @@ function start(img) {
     if (ptr.size === 2) {
       const [a, b] = [...ptr.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]);
       if (pinch) zoom(pinch / g); pinch = g;
-    } else if (moved > 5) { vx = mix(vx, dx, .5); vy = mix(vy, dy, .5); turn(dx, dy); }
+    } else if (moved > 5) { vx = mix(vx, dx, .5); vy = mix(vy, dy, .5); turn(dx, dy); if (moved > 40) learn(0); }
   };
   const turn = (dx, dy) => { goal.th -= dx * .0052; goal.ph = clamp(goal.ph + dy * .0045, world.galaxy ? .06 : world.map ? -1.4 : -.6, 1.5); };
   const up = e => {
     if (!ptr.delete(e.pointerId)) return;
     pinch = 0; if (ptr.size) return;
     canvas.classList.remove('drag');
-    if (e.type === 'pointerup' && moved <= 5) { if (tour || act || warp) return; const i = pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 30); if (world.duel) { if (i >= 0) { slot = pair.indexOf(i); versus(); } } else if (i >= 0 && i !== focus) goTo(i); }
+    if (e.type === 'pointerup' && moved <= 5) { if (tour || act || warp) return; const i = pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 18 : 30); if (world.duel) { if (i >= 0) { slot = pair.indexOf(i); versus(); } } else if (i >= 0 && i !== focus) goTo(i); else if (i < 0) learn(lesson.n); }
     else if (moved < 99 || !pinch) turn(clamp(vx, -40, 40) * 5, clamp(vy, -40, 40) * 3); // élan
     vx = vy = 0;
   };
   canvas.onpointerup = canvas.onpointercancel = up;
   canvas.onpointerleave = () => { hover = -1; };
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022))); }, { passive: false });
+
+  /* ---------- Prise en main ----------
+     Au premier lancement, trois gestes montrés sur la vraie scène : tourner, zoomer, toucher un astre.
+     Rien n'est bloqué : faire le geste, ou toucher le vide, passe au suivant. n vaut -1 tant que rien n'est montré, 3 quand c'est fini. */
+  const finger = matchMedia('(pointer:coarse)').matches, coach = $('#coach'), [dotA, dotB] = coach.querySelectorAll('i');
+  const LESSONS = [['Faites glisser pour tourner', 3.2], [finger ? 'Écartez deux doigts pour zoomer' : 'Tournez la molette pour zoomer', 3.4], [finger ? 'Touchez un astre pour le visiter' : 'Cliquez sur un astre pour le visiter', 4.6]];
+  const lesson = { n: -1, t: 0, at: 0, aim: 0, done: [] };
+  try { if (localStorage.getItem('gestes')) lesson.n = 3; } catch { /* stockage refusé : on montre les gestes à chaque fois */ }
+  function learn(k) { if (lesson.n >= 0 && lesson.n < 3) lesson.done[k] = true; }
+  function nextLesson() {
+    do lesson.n++; while (lesson.done[lesson.n]);
+    lesson.t = lesson.at = 0; coach.hidden = lesson.n > 2;
+    if (lesson.n > 2) { lesson.n = 3; try { localStorage.setItem('gestes', 'vus'); } catch { /* idem */ } return; }
+    coach.dataset.step = lesson.n; coach.querySelector('p').textContent = LESSONS[lesson.n][0];
+    if (lesson.n === 2) { // la planète la plus grosse à l'écran, loin des bords et des commandes
+      let most = 0; lesson.aim = 0;
+      sol.bodies.forEach((b, i) => { if (!i || b.of != null || b.comet || !b.group.visible) return; screen(b.pos, pt); const r = b.R * b.s * pxPer(b.pos); if (pt.ok && r > most && pt.x > 40 && pt.x < W - 40 && pt.y > H * .2 && pt.y < H * .68) { most = r; lesson.aim = i; } });
+    }
+  }
+  const put = (el, x, y, size, alpha) => { el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${size.toFixed(3)})`; el.style.opacity = alpha.toFixed(3); };
+  function teach(dt) {
+    if (lesson.n > 2) return;
+    const home = world === sol && focus < 0 && !tour && !act && !warp && !flight && !real.on;
+    if (lesson.n < 0) { if (home && clock > 2 && !ptr.size) nextLesson(); return; }
+    if (!home) { lesson.n = 2; return nextLesson(); } // parti ailleurs : la main est prise
+    if (ptr.size) { put(dotA, 0, 0, 1, 0); put(dotB, 0, 0, 1, 0); return; } // à la personne de jouer
+    if (lesson.done[lesson.n]) return nextLesson();
+    const n = lesson.n, end = LESSONS[n][1], s = lesson.t += dt; if (s > end) return nextLesson();
+    const show = smooth(0, .4, s) * (1 - smooth(end - .4, end, s)), x = W / 2, y = H * .6; coach.style.opacity = show.toFixed(3);
+    if (n === 0) {
+      const reach = Math.min(170, W * .4), at = calm ? 0 : (smooth(.6, 2.6, s) - .5) * reach;
+      if (!calm) { turn(at - (lesson.at || -reach / 2), 0); lesson.at = at || 1e-6; }
+      put(dotA, x + at, y, 1.25 - .25 * smooth(.3, .6, s), 1); put(dotB, 0, 0, 1, 0);
+    } else if (n === 1) {
+      const open = calm ? 1 : smooth(.5, 1.6, s) * (1 - smooth(1.9, 3, s)), gap = 34 + 50 * open;
+      if (!calm) { goal.d *= Math.exp((lesson.at - open) * .5); lesson.at = open; }
+      if (finger) { put(dotA, x - gap * .8, H / 2 + gap * .6, 1, 1); put(dotB, x + gap * .8, H / 2 - gap * .6, 1, 1); }
+      else { put(dotA, x, y, 1, 1); put(dotB, 0, 0, 1, 0); dotA.style.setProperty('--roll', `${(-9 * open).toFixed(1)}px`); }
+    } else { // un doigt se pose sur l'astre, une onde s'en échappe
+      const b = BODIES[lesson.aim], r = Math.max(22, b.R * b.s * pxPer(b.pos) + 10) / 22, beat = calm ? .4 : s % 1.5 / 1.5; screen(b.pos, pt);
+      put(dotA, pt.x, pt.y, 1.5 - .5 * smooth(0, .2, beat), smooth(0, .15, beat) * (1 - smooth(.55, .95, beat)));
+      put(dotB, pt.x, pt.y, r * (.6 + .9 * smooth(.15, 1, beat)), smooth(.12, .25, beat) * (1 - smooth(.35, 1, beat)));
+    }
+  }
 
   function next(k) { // ordre de la barre, lunes visibles comprises
     const row = [...$('#picks').children].map(p => picks.indexOf(p)).filter(i => i >= 0 && !picks[i].hidden), at = row.indexOf(world.duel ? pair[slot] : focus);
@@ -1155,7 +1199,7 @@ function start(img) {
       const a = BODIES[focus].au, o = focus === EARTH ? BODIES[0].au : BODIES[EARTH].au;
       $('#far').textContent = `${num(Math.hypot(a.x - o.x, a.y - o.y, a.z - o.z) * 149.5979)} M km`;
     }
-    draw();
+    teach(dt); draw();
     requestAnimationFrame(step);
   }
 
