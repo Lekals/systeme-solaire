@@ -1,0 +1,42 @@
+# Du système solaire à l’Univers
+
+Simulation 3D en français, installable sur téléphone. Présentation, crédits et rôle des fichiers : `README.md`.
+En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `main`, racine du dépôt).
+
+## Ce qui est attendu
+- Répondre en français, en tutoyant. Toute l'interface est en français.
+- Priorités : beau, spectaculaire, et surtout **très simple à utiliser**. Un nouveau contenu va dans le menu « Expériences », pas dans un bouton de plus à l'écran.
+- Utilisable en portrait **et en paysage sur téléphone**, au doigt, à la souris et au clavier.
+- Rester honnête : signaler ce qui est adapté ou imaginé. Chaque scénario catastrophe finit par « Risque réel : … » (un test le vérifie).
+- Le dépôt et le site sont publics : aucune donnée personnelle ni clé, et seulement des images, sons et polices dont la licence est claire et créditée.
+
+## Travailler
+- `npm test` avant chaque envoi (environ une minute). Tout envoi sur `main` est mis en ligne, **même si les tests GitHub échouent**.
+- Pas de compilation ni de dépendance au chargement : scripts classiques, dans l'ordre three → `worlds.js` → `scenes.js` → `app.js` → `installer.js`.
+- Chemins toujours relatifs : le site est servi dans un sous-dossier.
+- Fichier ajouté : le déclarer dans `sw.js` (`PAGE` pour le code, `FILES` pour le reste), sinon il manque hors ligne. Fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` modifié : augmenter `STATIC`.
+- Changement visuel : regarder des captures en 390×700, 740×360 et grand écran. `tests/aide.mjs` ouvre l'app et avance le temps avec `go(secondes)`.
+- Le rendu des tests est logiciel : il ne dit rien de la fluidité sur un vrai téléphone.
+
+## Repères dans le code
+- **Mondes** : `travel(id, then, mid)` fait la transition ; `mid` s'exécute au moment le plus sombre. Le monde parent s'atteint en reculant.
+- **Mises en page** : `html[data-layout]` vaut `large`, `small` (portrait) ou `low` (paysage bas) ; `html[data-world]` vaut `sol`, `other`, `galaxy` ou `duel` (comparateur).
+- **Scènes** (`scenes.js`) : durée, phrases, plans de caméra, `begin/run/late/camera/end`. Ajouter un scénario : la scène, une carte `data-go` dans `index.html`, et son nom dans `tests/experiences.test.mjs`.
+- **Échelle réelle** : `AU` et `KM` convertissent les vraies distances ; ailleurs, tailles et distances sont compressées.
+- **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
+
+## Pièges déjà rencontrés
+- three.js r160 est la dernière version avec un fichier `three.min.js` classique ; passer à la suivante impose les modules ES.
+- L'adresse d'une scène ne doit pas reprendre l'identifiant d'un astre : `#lune` est la Lune, la scène s'appelle `lune-brisee`.
+- Une scène doit tout remettre en place en se terminant ou si on la quitte (Terre, Soleil, planètes, caméra).
+- Les étoiles n'ont pas les mêmes uniforms que les planètes : tester `b.star` avant d'écrire dans un matériau.
+- En portrait, reculer la caméra des scènes pour que le sujet tienne en largeur.
+- Lueurs et boules de feu : `depthTest: false`, sinon le globe les coupe.
+- Respecter `prefers-reduced-motion` (constante `calm`) pour secousses, flashs et vibrations.
+
+## Suite envisagée
+1. Vérifier la fluidité sur de vrais téléphones, surtout `#trou` et `#andromede` ; réglage de qualité si besoin.
+2. Son discret, coupé par défaut, et vibrations pendant les catastrophes (l'API de vibration n'existe pas dans Safari sur iPhone).
+3. App Store et Google Play avec Capacitor.
+
+Pas de Firebase ni de serveur tant qu'il n'y a ni comptes ni données à synchroniser.
