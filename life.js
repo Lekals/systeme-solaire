@@ -129,7 +129,7 @@ void main(){float s=k.x,y=k.y,f=pow(1.-s,1.6)*smoothstep(0.,.025,s)*exp(-y*y*(k.
   return {
     aurora, sun, comet,
     soon(s) { if (star) { star.next = s; star.age = 99; } },
-    state: () => ({ eruption: star.age < 9, orage: star.storm, aurores: auroras.filter(a => a.m.visible).map(a => a.b.id), boucles: star.loops.visible, cometes: comets.filter(x => x.b.group.visible).map(x => [x.b.id, +x.b.awake.toFixed(2)]) }),
+    state: () => ({ eruption: star.burst.visible, orage: star.storm, aurores: auroras.filter(a => a.m.visible).map(a => a.b.id), boucles: star.loops.visible, cometes: comets.filter(x => x.b.group.visible).map(x => [x.b.id, +x.b.awake.toFixed(2)]) }),
     /* act : scène en cours ; near(b) : rayon à l'écran en pixels ; thrift : l'appareil peine, on dessine moins */
     update({ dt, clock, act, real, near, focus, line, thrift }) {
       const quiet = act && !act.light, s = star, disc = near(s.b);
