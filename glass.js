@@ -1,43 +1,30 @@
 /* Verre liquide : ce que les styles de index.html ne savent pas faire seuls.
-   1. une lueur suit le doigt ; 2. une bulle glisse vers l'astre choisi ; 3. les bords des panneaux courbent l'image derrière eux.
+   1. un point glisse sous l'astre choisi ; 2. les bords de la barre courbent l'image derrière eux.
    La version allégée se règle dans index.html, d'après html[data-quality]. */
 {
 const root = document.documentElement, picks = document.querySelector('#picks');
 
-/* ---------- La lueur sous le doigt ---------- */
-const LIT = '#dock,#info,#explore,#real,#full,#close,#enter,#slots button,#menu [data-go],#tbar button';
-let lit = [];
-const dim = () => { lit.forEach(el => el.classList.remove('lit')); lit = []; };
-function light(e) {
-  const now = []; for (let el = e.target.closest?.(LIT); el; el = el.parentElement?.closest(LIT)) now.push(el);
-  const at = now.map(el => el.getBoundingClientRect());
-  lit.forEach(el => { if (!now.includes(el)) el.classList.remove('lit'); }); lit = now;
-  now.forEach((el, i) => { el.style.setProperty('--gx', `${(e.clientX - at[i].x).toFixed()}px`); el.style.setProperty('--gy', `${(e.clientY - at[i].y).toFixed()}px`); el.classList.add('lit'); });
-}
-addEventListener('pointerdown', light, { passive: true });
-addEventListener('pointermove', e => { if (lit.length || e.target.closest?.(LIT)) light(e); }, { passive: true });
-addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') dim(); });
-addEventListener('pointercancel', dim); root.addEventListener('pointerleave', dim);
 addEventListener('touchstart', () => {}, { passive: true }); // sans cela, Safari sur iPhone ignore :active
 
-/* ---------- La bulle de l'astre choisi ---------- */
+/* ---------- Le point sous l'astre choisi ---------- */
 const bubble = document.createElement('span'); bubble.id = 'bubble'; bubble.ariaHidden = true;
-let held = null, x0 = 0;
+let held = null;
 function slide() {
   const p = picks.querySelector('[aria-pressed=true]:not([hidden])');
-  if (bubble.parentNode !== picks) { picks.prepend(bubble); bubble.className = ''; }
+  if (bubble.parentNode !== picks) { picks.append(bubble); bubble.className = ''; }
   if (p !== held) { if (held) sizes.unobserve(held); held = p; if (p) sizes.observe(p); }
   if (!p) { bubble.className = ''; return; }
-  const x = p.offsetLeft, fresh = !bubble.className;
-  if (fresh) bubble.style.transition = 'none'; // elle naît sur place, puis glisse
-  bubble.classList.toggle('back', x < x0); x0 = x;
-  Object.assign(bubble.style, { left: `${x}px`, right: `${picks.clientWidth - x - p.offsetWidth}px`, top: `${p.offsetTop}px`, height: `${p.offsetHeight}px` });
+  const fresh = !bubble.className; if (fresh) bubble.style.transition = 'none'; // il naît sur place, puis glisse
+  bubble.style.left = `${p.offsetLeft + p.offsetWidth / 2}px`;
   if (fresh) { void bubble.offsetWidth; bubble.style.transition = ''; }
-  bubble.classList.add('on');
+  bubble.className = 'on';
 }
 const sizes = new ResizeObserver(slide); sizes.observe(picks);
 new MutationObserver(slide).observe(picks, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
 slide();
+
+/* La hauteur de la fiche, pour le voile sombre derrière elle */
+new ResizeObserver(([e]) => { if (e.target.offsetHeight) root.style.setProperty('--card', `${e.target.offsetHeight}px`); }).observe(document.querySelector('#info'));
 
 /* ---------- La lentille des bords ----------
    Seul Chromium (Chrome, Edge, Android) sait déformer ce qui est derrière un élément ; ailleurs, le verre reste simplement flouté.
@@ -70,6 +57,6 @@ if ('userAgentData' in navigator) {
     f.innerHTML = `<feImage href="${url}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="carte"/><feDisplacementMap in="SourceGraphic" in2="carte" scale="${rimOf(h) * 1.8}" xChannelSelector="R" yChannelSelector="G"/><feComponentTransfer>${['R', 'G', 'B'].map(c => `<feFunc${c} type="table" tableValues="0 .2 .32 .39 .42"/>`).join('')}</feComponentTransfer><feColorMatrix type="saturate" values="1.7"/>`;
     svg.querySelector(`#${id}`)?.remove(); svg.append(f); el.style.setProperty('--lens', `url(#${id})`);
   }
-  for (const id of ['dock', 'info']) shape.observe(document.getElementById(id));
+  shape.observe(document.querySelector('#dock'));
 }
 }
