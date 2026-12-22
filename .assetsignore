@@ -1,0 +1,14 @@
+# Fichiers du dépôt à ne pas mettre en ligne sur Cloudflare
+.git
+.github
+.gitignore
+.nojekyll
+.wrangler
+.assetsignore
+node_modules
+tests
+package.json
+package-lock.json
+wrangler.jsonc
+CLAUDE.md
+README.md
