@@ -48,6 +48,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - Lueurs et boules de feu : `depthTest: false`, sinon le globe les coupe.
 - Les tests ne dessinent les textures calculées que si elles font 1024 ou 2048 de large.
 - Changer la taille de l'image l'efface : le faire avant de dessiner, jamais après, sinon l'écran clignote.
+- `pow` d'un nombre négatif n'est pas défini : `.5+.5*cos(x)` descend juste sous 0 sur certaines cartes graphiques, et un seul pixel invalide (NaN) devient un point noir à halo blanc. Utiliser `wave(x)` (dans `NOISE`), et `clamp` ou `max` ailleurs. `safe` protège l'image finale. Le rendu logiciel des tests ne montre pas ce défaut seul : `pixels.test.mjs` l'injecte.
 - Respecter `prefers-reduced-motion` (constante `calm`) pour secousses, flashs et vibrations.
 
 ## Suite envisagée

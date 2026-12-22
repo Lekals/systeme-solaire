@@ -218,11 +218,11 @@ void main(){
   vec2 q=(vUv-.5)*240.;float x=q.x,z=-q.y;
   vec3 s=vec3(x,z,seed)*.045;float n1=fbm(s+3.),n2=fbm(s*2.6+n1*2.+11.),n3=fbm(s*7.+n2*2.+5.);
   float r=length(q)*(1.+(n1-.47)*.22),a=atan(x,z)+(n2-.47)*.34;
-  float ph=4.*(a-log(max(r,1.)/65.)/.2217),major=.5+.5*cos(ph*.5),arm=.5+.5*cos(ph);
+  float ph=4.*(a-log(max(r,1.)/65.)/.2217),major=wave(ph*.5),arm=wave(ph);
   float body=pow(arm,2.2)*mix(.4,1.15,major)+.13;
   body+=.75*exp(-pow((r-52.)/3.5,2.))*exp(-pow(atan(x,z)/.34,2.));
   float env=exp(-r/31.)*smoothstep(104.,60.,r)*smoothstep(8.,26.,r);
-  float dust=pow(.5+.5*cos(ph+1.05),5.)*smoothstep(.36,.62,n2)+smoothstep(.56,.72,n3)*.6;
+  float dust=pow(wave(ph+1.05),5.)*smoothstep(.36,.62,n2)+smoothstep(.56,.72,n3)*.6;
   float ca=cos(.471),sa=sin(.471);vec2 b=vec2(z*ca-x*sa,x*ca+z*sa);
   float bar=exp(-pow(b.x/15.,2.)-pow(b.y/6.,2.)),core=exp(-dot(q,q)/42.);
   vec3 c=mix(vec3(1.,.74,.5),mix(vec3(.72,.7,.85),vec3(.28,.5,1.1),blue),smoothstep(12.,44.,r)*(.45+.55*arm))*body*env*(.12+2.6*n3*n3*(.6+1.1*fbm(s*22.)))*(1.-.9*min(dust,1.))*1.15;
@@ -234,7 +234,7 @@ void main(){
 ${NOISE.replace(/float fbm[\s\S]*$/, '')}
 void main(){
   float n=noise(vW*1.7)*.6+noise(vW*4.3)*.4,near=smoothstep(60.,8.,distance(cameraPosition,vW));
-  gl_FragColor=vec4(texture2D(map,vUv).rgb*gain*mix(1.,.3+1.4*n,near)*smoothstep(1.,7.,distance(cameraPosition,vW)),1.);
+  gl_FragColor=vec4(safe(texture2D(map,vUv).rgb)*gain*mix(1.,.3+1.4*n,near)*smoothstep(1.,7.,distance(cameraPosition,vW)),1.);
 }`,
   BULGE: `varying vec2 vUv;void main(){float r=length((vUv-.5)*vec2(2.,2.));float f=max(0.,1.-r);gl_FragColor=vec4((vec3(1.,.68,.4)*pow(f,3.)*.32+vec3(1.,.84,.62)*pow(f,14.)*.9),1.);}`,
   STARV: `attribute vec3 seed;uniform float time,dpr,gain;varying vec4 c;void main(){
@@ -254,7 +254,7 @@ ${NOISE}
 void main(){
   float a=fbm(vP*9.),b=fbm(vP*22.+a*2.),t=smoothstep(.3,.66,a*.6+b*.4);
   vec3 c=mix(vec3(.05,.16,.5),vec3(.95,.42,.12),t)*(.35+.9*abs(t-.5));
-  float f=1.-abs(dot(normalize(vN),normalize(vV)));
+  float f=1.-min(abs(dot(normalize(vN),normalize(vV))),1.);
   gl_FragColor=vec4(c*(.025+.5*pow(f,4.)),1.);}`,
   /* Repère d'un système : une étoile et un fin anneau */
   DOT: `uniform vec3 tint;uniform float hot,hole,time;varying vec2 vUv;void main(){
