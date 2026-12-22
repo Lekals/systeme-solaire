@@ -1,0 +1,8 @@
+# Fichiers du dépôt à ne pas publier sur Cloudflare.
+.*
+node_modules
+tests
+package.json
+package-lock.json
+wrangler.jsonc
+*.md

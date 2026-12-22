@@ -1,0 +1,7 @@
+// Hébergement Cloudflare : des fichiers statiques, sans code serveur.
+// Cloudflare utilise ce fichier pour mettre `main` en ligne et pour l'aperçu de chaque pull request.
+{
+  "name": "app",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./" }
+}
