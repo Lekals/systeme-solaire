@@ -14,7 +14,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - `npm test` avant chaque envoi (environ une minute). Tout envoi sur `main` est mis en ligne, **même si les tests GitHub échouent**.
 - Pas de compilation ni de dépendance au chargement : scripts classiques, dans l'ordre three → `worlds.js` → `messier.js` → `scenes.js` → `life.js` → `app.js` → `glass.js` → `installer.js`.
 - Chemins toujours relatifs : le site est servi dans un sous-dossier.
-- Fichier ajouté : le déclarer dans `sw.js` (`PAGE` pour le code, `FILES` pour le reste), sinon il manque hors ligne. Fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` modifié : augmenter `STATIC`.
+- Fichier ajouté : le déclarer dans `sw.js` (`PAGE` pour le code, `FILES` pour le reste ; sauf les textures chargées à l'approche d'un astre), sinon il manque hors ligne. Fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` modifié : augmenter `STATIC`.
 - Changement visuel : regarder des captures en 390×700, 740×360 et grand écran. `tests/aide.mjs` ouvre l'app et avance le temps avec `go(secondes)`.
 - Le rendu des tests est logiciel : il ne dit rien de la fluidité sur un vrai téléphone.
 
@@ -37,6 +37,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Contemplation** (`rest`, `wake` dans `app.js`) : sans geste, `html.resting` efface l'interface après 10 s, 25 s avec un texte d'aide, 45 s avec une fiche ; jamais fiche dépliée, menu, prise en main, scène, comparateur ou focus clavier. Le toucher qui la ramène ne choisit rien. Un nouvel élément à l'écran est à ajouter au sélecteur `.resting` de `index.html`.
 - **Voyage dans le temps** (`askDate`, `visitDate`, `leap` dans `app.js`) : toucher la date, ou le menu. Le temps s'arrête à la date choisie, à midi. Pendant le saut, chaque planète fait trois tours au plus (`b.leap`), sinon elles clignotent. Positions comparées à DE405 : erreur sous 0,4° de 1800 à 2100 (`SURE`) ; au-delà, l'app n'affiche que « vers » et l'année. La Lune est à sa vraie place (`moonLon`) quand le temps ne file pas ; les autres lunes non. La date choisie reste dans `localStorage.date`, jamais dans l'adresse. `window.ciel()` donne les longitudes aux tests.
 - **Aspect d'une planète** : réglé par ses données dans `SOL` (`flat`, `gas`, `dust`, `turb`, `tone`, `dusk`, `air`, expliqués en tête de liste). Les ombres des lunes sur Jupiter et Saturne sont calculées (`occ`) ; pas celle de la Lune, trop fréquente à cause des distances compressées.
+- **Vrai relief** (`dem` dans `SOL` : Lune, Mars, Mercure) : image de pentes `tex/<id>-relief.jpg`, chargée à la première visite comme les textures `-hd` (`carve`), donc pas dans `sw.js`. Rouge : pente vers l'est, vert : vers le nord (127,5 = plat, 255 = pente maximale), bleu : 255. `dem` : cette pente maximale, puis l'accentuation à l'écran. Tant que l'image manque, le relief est déduit de la couleur (`bump`). Une autre planète n'a besoin que de son image et de `dem`.
 - **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
 
 ## Pièges déjà rencontrés
