@@ -1,0 +1,13 @@
+{
+  "name": "systeme-solaire",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Voyage 3D du système solaire à l’Univers observable",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "npx --yes http-server@14 . -p 8080 -c-1",
+    "test": "node --test --test-concurrency=3 \"tests/*.test.mjs\""
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

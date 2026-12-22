@@ -1,1 +1,38 @@
-# systeme-solaire
+# Du système solaire à l’Univers
+
+Un voyage 3D dans le navigateur, simple à utiliser : on touche un astre pour voler vers lui, on recule pour passer du système solaire à la Voie lactée, puis à l’Univers observable.
+
+- **Explorer** : 8 planètes à leur position du jour, 6 lunes, 7 autres systèmes, les galaxies voisines
+- **Expériences** : visite guidée, voyage à la vitesse de la lumière, comparateur de tailles, échelle réelle
+- **Et si… ?** : six scénarios catastrophe, avec le risque réel à la fin
+- **Installable** sur téléphone et ordinateur, et utilisable sans réseau
+
+## Lancer et tester
+
+```bash
+npm install
+npm start      # http://localhost:8080
+npm test       # il faut Chromium : npx playwright install chromium
+```
+
+Il n’y a ni compilation ni serveur : le dossier peut être publié tel quel sur n’importe quel hébergement de fichiers en HTTPS.
+
+## Le code
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html` | Interface et styles, avec trois mises en page (`large`, `small`, `low`) |
+| `app.js` | Moteur : positions des planètes, shaders, caméra, navigation, lunes, comparateur |
+| `worlds.js` | Autres systèmes, galaxies, textes de la visite guidée |
+| `scenes.js` | Voyage à la lumière et scénarios |
+| `sw.js`, `installer.js`, `manifest.webmanifest` | Installation et mode hors ligne |
+
+Si un fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` change, augmentez le numéro de `STATIC` dans `sw.js`, sinon les appareils déjà installés gardent l’ancien.
+
+## Sources et crédits
+
+- Positions des planètes : éléments orbitaux du JPL (NASA)
+- Textures : [Solar System Scope](https://www.solarsystemscope.com/textures/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), redimensionnées) et [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble)
+- [three.js](https://threejs.org) r160 (MIT, voir `vendor/three-LICENSE.txt`), police [Jost](https://github.com/indestructible-type/Jost) (OFL, voir `fonts/OFL.txt`)
+
+Les tailles, distances et durées sont adaptées pour rester visibles, sauf en échelle réelle, dans le voyage à la lumière et dans le comparateur. L’aspect des exoplanètes est imaginé ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes.

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="ciel" cx=".5" cy=".46" r=".75"><stop offset="0" stop-color="#2a2350"/><stop offset=".55" stop-color="#0e0f22"/><stop offset="1" stop-color="#050507"/></radialGradient>
+    <radialGradient id="halo"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset=".45" stop-color="#ff7a2a" stop-opacity=".25"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="soleil" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#fff6dc"/><stop offset=".45" stop-color="#ffc64f"/><stop offset="1" stop-color="#f0701c"/></radialGradient>
+    <radialGradient id="planete" cx=".62" cy=".3" r=".8"><stop offset="0" stop-color="#d4ecff"/><stop offset=".4" stop-color="#5aa2f0"/><stop offset="1" stop-color="#0c2350"/></radialGradient>
+    <linearGradient id="orbite" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#cfe2ff" stop-opacity=".95"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#ciel)"/>
+  <g fill="#fff"><circle cx="92" cy="104" r="4"/><circle cx="418" cy="410" r="4"/><circle cx="150" cy="420" r="3"/><circle cx="330" cy="70" r="3"/><circle cx="58" cy="300" r="2.500"/></g>
+  <circle cx="256" cy="262" r="190" fill="url(#halo)"/>
+  <g transform="rotate(-24 256 262)" fill="none" stroke="url(#orbite)" stroke-width="9">
+    <path d="M84 262a172 66 0 0 1 344 0"/>
+    <circle cx="256" cy="262" r="84" fill="url(#soleil)" stroke="none"/>
+    <path d="M84 262a172 66 0 0 0 344 0"/>
+  </g>
+  <circle cx="385" cy="174" r="37" fill="url(#planete)"/>
+</svg>
