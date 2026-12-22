@@ -223,7 +223,7 @@ header{z-index:2}
   <div><h1>Système solaire</h1><div id="date"></div><button id="today">Revenir à aujourd’hui</button></div>
   <div id="tools">
     <div id="more">
-      <details id="credit"><summary>À propos</summary><p>Positions calculées pour la date affichée. Tailles, distances et rotations sont adaptées pour rester visibles, sauf avec « Échelle réelle », le voyage à la lumière et le comparateur. Dans les scénarios, tailles et durées sont adaptées pour le spectacle. Étoiles et galaxies sont placées dans leur vraie direction, à des distances resserrées. La toile cosmique est une illustration. L’aspect des exoplanètes est imaginé à partir de leur taille et de leur température ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes. Données : NASA. Textures : <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, redimensionnées) et <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA</a>.</p></details>
+      <details id="credit"><summary>À propos</summary><p>Positions calculées pour la date affichée. Tailles, distances et rotations sont adaptées pour rester visibles, sauf avec « Échelle réelle », le voyage à la lumière et le comparateur. Dans les scénarios, tailles et durées sont adaptées pour le spectacle. Aurores, éruptions et comètes sont agrandies et accélérées ; les comètes suivent leur vraie orbite. Les aurores de Jupiter et de Saturne brillent surtout dans l’ultraviolet, invisible à l’œil nu. Étoiles et galaxies sont placées dans leur vraie direction, à des distances resserrées. La toile cosmique est une illustration. L’aspect des exoplanètes est imaginé à partir de leur taille et de leur température ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes. Données : NASA. Textures : <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, redimensionnées) et <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA</a>.</p></details>
       <button id="full" aria-label="Plein écran" hidden><svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
       <button id="real" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 6v8M18 6v8M2 10h16M7 8v4M13 8v4"/></svg>Quitter l’échelle réelle</button>
       <button id="explore" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><path d="M8 2l1.800 5.200L15 9l-5.200 1.800L8 16l-1.800-5.200L1 9l5.200-1.800zM16 12l.9 2.100L19 15l-2.100.9L16 18l-.9-2.100L13 15l2.100-.9z"/></svg>Expériences</button>
@@ -259,6 +259,12 @@ header{z-index:2}
     <button data-go="comparer"><i style="background:radial-gradient(circle at 20% 56%,#8fc3ff 0 7%,#0000 9%),radial-gradient(circle at 66% 50%,#f3d3ac,#b98a5c 28%,#0000 30%),#0b0b12"></i><div><b>Comparer les tailles</b><span>Deux astres côte à côte, à vous de choisir</span></div></button>
     <button data-go="reelle"><i style="background:radial-gradient(circle at 50% 50%,#fff 0 2%,#ffc06766 5%,#0000 12%),radial-gradient(circle,#0000 58%,#ffffff40 59% 60%,#0000 62%),#050507"></i><div><b>Échelle réelle</b><span>Le système solaire tel qu’il est : presque vide</span></div></button>
   </div>
+  <h2>Admirer</h2>
+  <div>
+    <button data-go="aurores"><i style="background:radial-gradient(ellipse 46% 17% at 50% 34%,#0000 56%,#5dffa8 70%,#38d98a66 82%,#0000 96%),radial-gradient(ellipse 50% 24% at 50% 27%,#0000 60%,#c04bd066 78%,#0000 98%),radial-gradient(circle at 50% 78%,#1c3c68,#0b1a33 48%,#0000 50%),#05070d"></i><div><b>Aurores polaires</b><span>Des rideaux de lumière au-dessus des pôles</span></div></button>
+    <button data-go="eruption"><i style="background:radial-gradient(ellipse 26% 30% at 66% 38%,#0000 58%,#ff8a3a 70%,#ff5a1a55 84%,#0000 98%),radial-gradient(circle at 30% 76%,#ffd58a,#ff8a2a 34%,#c9400c 50%,#0000 54%),#0a0403"></i><div><b>Éruptions solaires</b><span>Des arches de feu plus grandes que la Terre</span></div></button>
+    <button data-go="comete"><i style="background:radial-gradient(circle at 26% 70%,#fff 0 4%,#a8ffe0 8%,#0000 20%),conic-gradient(from 34deg at 26% 70%,#0000 0 2deg,#8fd0ff99 10deg,#ffd9a866 22deg,#0000 34deg),#060811"></i><div><b>Suivre une comète</b><span>Sa queue fuit toujours le Soleil</span></div></button>
+  </div>
   <h2>Et si… ?</h2>
   <div>
     <button data-go="asteroide"><i style="background:radial-gradient(circle at 70% 34%,#fff 0 4%,#ffb050 10%,#ff5a1a88 20%,#0000 32%),radial-gradient(circle at 40% 72%,#3f77c4,#12305e 44%,#0000 46%),#07070c"></i><div><b>Un astéroïde nous frappe</b><span>Le même choc que pour les dinosaures</span></div></button>
@@ -285,6 +291,7 @@ header{z-index:2}
 <script src="vendor/three.min.js"></script>
 <script src="worlds.js"></script>
 <script src="scenes.js"></script>
+<script src="life.js"></script>
 <script src="app.js"></script>
 <script src="glass.js"></script>
 <script src="installer.js"></script>
