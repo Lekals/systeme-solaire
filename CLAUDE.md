@@ -12,7 +12,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 
 ## Travailler
 - `npm test` avant chaque envoi (environ une minute). Tout envoi sur `main` est mis en ligne, **même si les tests GitHub échouent**.
-- Pas de compilation ni de dépendance au chargement : scripts classiques, dans l'ordre three → `worlds.js` → `scenes.js` → `life.js` → `app.js` → `glass.js` → `installer.js`.
+- Pas de compilation ni de dépendance au chargement : scripts classiques, dans l'ordre three → `worlds.js` → `messier.js` → `scenes.js` → `life.js` → `app.js` → `glass.js` → `installer.js`.
 - Chemins toujours relatifs : le site est servi dans un sous-dossier.
 - Fichier ajouté : le déclarer dans `sw.js` (`PAGE` pour le code, `FILES` pour le reste), sinon il manque hors ligne. Fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` modifié : augmenter `STATIC`.
 - Changement visuel : regarder des captures en 390×700, 740×360 et grand écran. `tests/aide.mjs` ouvre l'app et avance le temps avec `go(secondes)`.
@@ -28,6 +28,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Verre liquide** : styles à la fin de `index.html`, comportement dans `glass.js`. Lentille au cran 0 (Chromium seulement), flou aux crans 1 et 2, fond presque opaque ensuite. Le fond est assombri exprès : un test exige un contraste de 4,5 devant du blanc.
 - **Menu ouvert** : la boucle est figée (`step`), l'image reste derrière le verre.
 - **Grandes lueurs** : les ajouter à `soft.scene`, dessinée en basse définition, plutôt qu'à la scène : des centaines de grands points transparents coûtent très cher sur téléphone.
+- **Objets de Messier** (`messier.js`) : une ligne par objet (données, texte, aspect). Mondes `messier` (Voie lactée) et `superamas` (galaxies, entre `groupe-local` et `univers`), à l'échelle vraie ; M31, M32, M33 et M110 sont dans `groupe-local`. Un seul dessin pour tous les repères, et deux « portraits » réutilisés : ne pas créer un dessin par objet.
 - **Espace vivant** (`life.js`) : aurores (`aurora` dans `SOL`), boucles et éruptions du Soleil, comètes. Cachés pendant les scénarios et quand c'est trop petit ; `window.vivant()` donne leur état aux tests. Une éruption renforce les aurores. Vues du menu « Admirer » : `SHOWS` dans `app.js`.
 - **Comètes** : astres de `sol.bodies` placés après `SOL`, donc ignorés des scènes. Leur bouton n'apparaît que si on les visite ; elles sont cachées à l'échelle réelle. Ajouter une comète : `LIFE.COMETS`.
 - **Aspect d'une planète** : réglé par ses données dans `SOL` (`flat`, `gas`, `dust`, `turb`, `tone`, `dusk`, `air`, expliqués en tête de liste). Les ombres des lunes sur Jupiter et Saturne sont calculées (`occ`) ; pas celle de la Lune, trop fréquente à cause des distances compressées.
@@ -40,6 +41,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - Les étoiles n'ont pas les mêmes uniforms que les planètes : tester `b.star` avant d'écrire dans un matériau.
 - En portrait, reculer la caméra des scènes pour que le sujet tienne en largeur.
 - Lueurs et boules de feu : `depthTest: false`, sinon le globe les coupe.
+- Les tests ne dessinent les textures calculées que si elles font 1024 ou 2048 de large.
 - Changer la taille de l'image l'efface : le faire avant de dessiner, jamais après, sinon l'écran clignote.
 - Respecter `prefers-reduced-motion` (constante `calm`) pour secousses, flashs et vibrations.
 

@@ -161,6 +161,7 @@ function cosmic(p, s, i) {
   else { const [a, b] = web.e[Math.random() * web.e.length | 0], t = Math.random(), k = .45 + 1.5 * Math.abs(t - .5); x = a.map((c, j) => c + (b[j] - c) * t + Math.sin(t * Math.PI) * Math.sin(c * 3 + j) * 2.2 + gauss() * k); }
   p[i] = x[0]; p[i + 1] = x[1]; p[i + 2] = x[2]; s[i] = Math.random() ** 8 * (node ? 1 : .6); s[i + 1] = Math.random() * TAU; s[i + 2] = node ? .6 + Math.random() * .4 : Math.random() * .4;
 }
+function smooth(p, s, i) { const r = Math.abs(gauss()) * 30, z = Math.random() * 2 - 1, a = Math.random() * TAU, q = Math.sqrt(1 - z * z) * r; p[i] = q * Math.cos(a); p[i + 1] = z * r * .7; p[i + 2] = q * Math.sin(a); s[i] = Math.random() ** 8; s[i + 1] = a; s[i + 2] = .6 + Math.random() * .4; }
 function blob(p, s, i) { const a = gauss(), b = gauss(); p[i] = a * 34 + b * 8; p[i + 1] = gauss() * 12; p[i + 2] = b * 20; s[i] = Math.random() ** 7; s[i + 1] = Math.random() * TAU; s[i + 2] = Math.random() * .7; }
 
 /* Visite guidée : [monde, astre ou null, commentaire, échelle réelle ?] */
@@ -365,5 +366,5 @@ void main(){
   gl_FragColor=vec4(col,edge);
 }`,
 });
-return { worlds: [galaxy, ...worlds, group, universe], TOUR, star, local, nebula, cosmic, blob, DWARFS, shaders };
+return { worlds: [galaxy, ...worlds, group, universe], TOUR, star, local, nebula, cosmic, blob, smooth, DWARFS, shaders };
 })();

@@ -107,6 +107,15 @@ h1{margin:0;font-size:16px;font-weight:500;color:var(--soft);line-height:1.2}
 #menu b{display:block;font-weight:500;font-size:17px;line-height:1.25}#menu span{display:block;font-size:14px;color:var(--soft);line-height:1.3;margin-top:2px}
 #install{width:100%;margin-top:22px;padding:14px 18px;border-radius:18px;background:var(--ink);color:#0b0b0f;text-align:left}#menu #install span{color:#45464e}#install[hidden]{display:none}
 #shut{position:sticky;float:right;top:0;width:44px;height:44px;margin:-8px -8px -40px 0;border-radius:50%;background:#25262e;display:grid;place-items:center;z-index:1}#shut svg{width:16px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+/* Liste des objets de Messier : elle prend la place des cartes du menu */
+#atlas{display:none}#menu.list>:not(#atlas,#shut){display:none}#menu.list #atlas{display:block}
+#menu #atlas h2{margin:0 44px 8px 8px;font-size:22px;font-weight:500;color:var(--ink);line-height:1.25}#atlas p{margin:0 8px 4px;font-size:16px;color:var(--soft);text-wrap:pretty}
+#atlas h3{margin:20px 8px 6px;font-size:18px;font-weight:500;line-height:1.25}#atlas small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+#atlas h3::before,#hint.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+#atlas .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:2px}
+#menu #atlas [data-go]{display:block;min-height:48px;padding:6px 8px;border-radius:14px}#atlas [data-go] b{color:var(--c)}#menu #atlas span{font-size:13px;line-height:1.2;margin:0}
+#hint.key{font-size:15px;width:min(620px,100% - 32px)}#hint.key span{display:inline-block;margin:0 9px;white-space:nowrap}
+#picks .atlas b{background:radial-gradient(circle at 32% 34%,#ffd08a 0 9%,#0000 24%),radial-gradient(circle at 68% 62%,#ff7f9c 0 10%,#0000 30%),radial-gradient(circle at 70% 26%,#8fb8ff 0 7%,#0000 18%),radial-gradient(circle at 30% 72%,#7fe6c4 0 7%,#0000 18%);box-shadow:none}
 /* Scènes jouées */
 #tbar #slow{display:none}.light #tbar #slow{display:block}.acting #tbar :is(#tprev,#tnext){display:none}
 #tbar #slow{width:auto;padding:0 18px;border-radius:24px;font-weight:500}
@@ -163,6 +172,7 @@ header{z-index:2}
 [data-layout=low] #info{top:calc(var(--t) + 50px);max-height:calc(100% - var(--t) - var(--b) - var(--dock,56px) - 58px);translate:none;width:clamp(270px,40vw,340px);right:var(--r);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
 [data-layout=low] #close{right:0;top:0}
 [data-layout=low] #info h2{font-size:30px;line-height:44px}[data-layout=low] #info p{margin:0 0 8px;font-size:15px;line-height:1.3}
+[data-layout=low] #info h2.long{font-size:23px;line-height:27px;min-height:44px;display:grid;align-items:center}
 [data-layout=low] #info dl{gap:6px 12px}[data-layout=low] #info dt{font-size:13px}[data-layout=low] #info dd{font-size:15px}
 [data-layout=small] #menu{padding:18px 12px 10px;border-radius:28px}[data-layout=small] #menu h2+div{grid-template-columns:minmax(0,1fr)}
 [data-layout=low] #menu{padding:14px 16px 8px}[data-layout=low] #menu [data-go]{padding:6px 8px}
@@ -231,9 +241,11 @@ header{z-index:2}
 <div id="clock"><b></b><span></span><small></small></div>
 <dialog id="menu" aria-label="Expériences">
   <button id="shut" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
+  <section id="atlas"></section>
   <h2>Explorer</h2>
   <div>
     <button data-go="visite"><i style="background:radial-gradient(circle at 24% 72%,#8fc3ff 0 9%,#0000 11%),radial-gradient(circle at 52% 44%,#f0c9a0 0 14%,#0000 16%),radial-gradient(circle at 82% 20%,#fff 0 4%,#a9c2ff55 9%,#0000 20%),#0b0d1c"></i><div><b>Visite guidée</b><span>De la Terre au bord de l’Univers, en 4 minutes</span></div></button>
+    <button data-go="messier"><i style="background:radial-gradient(circle at 30% 32%,#ffd08a 0 5%,#ffd08a55 12%,#0000 24%),radial-gradient(circle at 70% 66%,#fff 0 3%,#ff7f9c99 14%,#0000 34%),radial-gradient(circle at 76% 24%,#8fb8ff 0 4%,#0000 12%),radial-gradient(circle at 26% 76%,#0000 6%,#7fe6c4 8% 10%,#0000 15%),#0a0a18"></i><div><b>Objets de Messier</b><span>110 merveilles du ciel, à leur vraie place</span></div></button>
     <button data-go="lumiere"><i style="background:radial-gradient(circle at 50% 50%,#fff 0 5%,#ffd9a0aa 11%,#0000 26%),repeating-conic-gradient(from 4deg,#cfe0ff88 0 1.5deg,#0000 2deg 17deg),#080a16"></i><div><b>Voyage à la lumière</b><span>Du Soleil à Neptune, à la vitesse maximale</span></div></button>
     <button data-go="comparer"><i style="background:radial-gradient(circle at 20% 56%,#8fc3ff 0 7%,#0000 9%),radial-gradient(circle at 66% 50%,#f3d3ac,#b98a5c 28%,#0000 30%),#0b0b12"></i><div><b>Comparer les tailles</b><span>Deux astres côte à côte, à vous de choisir</span></div></button>
     <button data-go="reelle"><i style="background:radial-gradient(circle at 50% 50%,#fff 0 2%,#ffc06766 5%,#0000 12%),radial-gradient(circle,#0000 58%,#ffffff40 59% 60%,#0000 62%),#050507"></i><div><b>Échelle réelle</b><span>Le système solaire tel qu’il est : presque vide</span></div></button>
@@ -254,7 +266,7 @@ header{z-index:2}
     <button data-go="andromede"><i style="background:radial-gradient(ellipse 30% 15% at 32% 60%,#fff2d8,#a9c2ff77 50%,#0000),radial-gradient(ellipse 36% 17% at 66% 38%,#fff0d8,#b6a4ff77 50%,#0000),#07070f"></i><div><b>Andromède nous percute</b><span>Deux galaxies n’en font plus qu’une</span></div></button>
   </div>
   <button id="install" hidden><b>Installer l’app</b><span></span></button>
-  <footer><details id="credit"><summary>À propos</summary><p>Positions calculées pour la date affichée. Tailles, distances et rotations sont adaptées pour rester visibles, sauf avec « Échelle réelle », le voyage à la lumière et le comparateur. Dans les scénarios, tailles et durées sont adaptées pour le spectacle. Aurores, éruptions et comètes sont agrandies et accélérées ; les comètes suivent leur vraie orbite. Les aurores de Jupiter et de Saturne brillent surtout dans l’ultraviolet, invisible à l’œil nu. Étoiles et galaxies sont placées dans leur vraie direction, à des distances resserrées. La toile cosmique est une illustration. L’aspect des exoplanètes est imaginé à partir de leur taille et de leur température ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes. Données : NASA. Textures : <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, redimensionnées) et <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA</a>.</p></details><button id="full" hidden>Plein écran</button></footer>
+  <footer><details id="credit"><summary>À propos</summary><p>Positions calculées pour la date affichée. Tailles, distances et rotations sont adaptées pour rester visibles, sauf avec « Échelle réelle », le voyage à la lumière et le comparateur. Dans les scénarios, tailles et durées sont adaptées pour le spectacle. Aurores, éruptions et comètes sont agrandies et accélérées ; les comètes suivent leur vraie orbite. Les aurores de Jupiter et de Saturne brillent surtout dans l’ultraviolet, invisible à l’œil nu. Étoiles et galaxies sont placées dans leur vraie direction, à des distances resserrées, sauf les objets de Messier et le superamas local, placés à leurs vraies distances. Leur taille est grossie et leur aspect dessiné d’après les photos ; les galaxies de fond du superamas sont imaginées. La toile cosmique est une illustration. L’aspect des exoplanètes est imaginé à partir de leur taille et de leur température ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes. Données : NASA, <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> (CC BY-SA 4.0) et <a href="https://en.wikipedia.org/wiki/Messier_object">Wikipédia</a>. Textures : <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, redimensionnées) et <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA</a>.</p></details><button id="full" hidden>Plein écran</button></footer>
 </dialog>
 <section id="tour" aria-label="Lecture">
   <div id="say" aria-live="polite"></div>
@@ -270,6 +282,7 @@ header{z-index:2}
 <div id="load"><span>Mise en orbite…</span><div><i></i></div></div>
 <script src="vendor/three.min.js"></script>
 <script src="worlds.js"></script>
+<script src="messier.js"></script>
 <script src="scenes.js"></script>
 <script src="life.js"></script>
 <script src="app.js"></script>
