@@ -133,7 +133,7 @@ float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<OCT;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 const PLANET = `uniform sampler2D map;uniform vec4 rim,tone;uniform vec3 star,dusk;uniform float amb,bump,lit,heat;varying vec2 vUv;varying vec3 vN,vW,vV,vP,vO,vS;
 #ifdef EARTH
-uniform sampler2D night,sea,clouds;uniform vec3 hit;uniform vec4 nova;uniform float drift,age,ash,cook,ice,rain,tick;
+uniform sampler2D night,sea,clouds;uniform vec3 hit;uniform vec4 nova;uniform float drift,age,ash,cook,ice,rain,tick,outage;
 #define OCT 4
 ${NOISE}
 #endif
@@ -211,6 +211,7 @@ void main(){
   c*=(sun*1.25+amb+.015)*mix(mix(vec3(1.,.5,.25),vec3(1.),amb*4.),vec3(1.),smoothstep(0.,.35,nl))*lit;
   c+=base*vec3(.5,.7,1.)*(1.-lit)*.11*(.25+.75*max(dot(N,V),0.));
   vec3 n=texture2D(night,vUv).rgb;
+  if(outage>0.){float z=fbm(q*7.+3.),w=.5+.5*sin(tick*23.+z*90.);n*=1.9*smoothstep(outage-.02,outage+.02,z-.05*w*step(z,outage+.05));} // pannes : région par région, en vacillant
   c+=pow(max(n.r-.2,0.)*1.5,1.5)*vec3(1.5,.92,.45)*(1.-day*lit)*(1.-cl*.7)*(1.-frost*ice)*(1.-dry)*(1.-ash)*(age<0.?1.:0.)*(1.-.8*rain)*(1.+.5*(1.-lit));
   c+=glow*(1.-.75*ash);
   /* Seconde source de lumière, très lointaine : la supernova */
@@ -484,7 +485,7 @@ function start(img) {
       const u = { map: b.bake || b.paint != null ? bake(b) : tex(b.id), rim: vec4(b.rim), star: new THREE.Vector3(...w.light), amb: .008, bump: (b.bake ? b.bake.kind ? .02 : 0 : b.bump || 0) * b.R }, defines = {};
       if (u.bump) defines.BUMP = 1;
       if (b.bake?.kind === 2) defines.LAVA = 1;
-      if (b.id === 'terre') { defines.EARTH = 1; Object.assign(u, { night: tex('nuit'), sea: tex('mer'), clouds: tex('nuages'), drift: 0, hit: new THREE.Vector3(0, 1, 0), age: -1, ash: 0, cook: 0, ice: 0, rain: 0, tick: 0, nova: new THREE.Vector4(0, 1, 0, 0) }); }
+      if (b.id === 'terre') { defines.EARTH = 1; Object.assign(u, { night: tex('nuit'), sea: tex('mer'), clouds: tex('nuages'), drift: 0, hit: new THREE.Vector3(0, 1, 0), age: -1, ash: 0, cook: 0, ice: 0, rain: 0, tick: 0, outage: 0, nova: new THREE.Vector4(0, 1, 0, 0) }); }
       if (b.ring) { defines.RING = 1; Object.assign(u, { ring: ringMap, axis }); }
       if (b.tone) u.tone = vec4(b.tone);
       const dusk = u.dusk = new THREE.Vector3(...(b.dusk || DUSK));

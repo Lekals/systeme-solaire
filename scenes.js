@@ -42,7 +42,7 @@ self.SCENES = c => {
       light(b, 1); if (b.mesh.material.uniforms.heat) b.mesh.material.uniforms.heat.value = 0;
       b.group.rotation.y = 0;
     });
-    const u = eu(); u.age.value = -1; u.ash.value = u.cook.value = u.ice.value = u.rain.value = u.nova.value.w = 0; scorch(0);
+    const u = eu(); u.age.value = -1; u.ash.value = u.cook.value = u.ice.value = u.rain.value = u.outage.value = u.nova.value.w = 0; scorch(0);
     flares.forEach(f => { f.visible = false; }); FX.shake = FX.flash = FX.blur = FX.dark = 0; sol.belt.visible = true;
   }
 
@@ -435,6 +435,61 @@ void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,
     end() { [giant(), cloud(), threads(), pulsar()].forEach(m => { m.visible = false; }); },
   };
 
+  /* ---------- Une tempête solaire ----------
+     Le nuage de la supernova, en plus petit, sert ici de bulle de gaz. alive : life.js garde boucles et aurores, et suit erupt et storm */
+  const FIRE = 5, START = 8, HURT = 21;
+  const shield = once(() => {
+    /* Lignes du champ magnétique : un dipôle, écrasé côté Soleil et étiré côté nuit */
+    const at = [], n = 70, L = [1.7, 2.3, 3.1, 4.2];
+    L.forEach((l, k) => { for (let a = 0; a < 16; a++) for (let i = 0; i < n; i++) for (const j of [i, i + 1]) at.push(j / n, (a + k * .5) / 16 * TAU, l); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ vertexShader: `uniform vec3 S;uniform float press,t;varying float k;void main(){
+      float a0=asin(sqrt(1./position.z)),a=mix(a0,3.14159265-a0,position.x),r=position.z*sin(a)*sin(a);vec3 p=vec3(sin(a)*cos(position.y),cos(a),sin(a)*sin(position.y))*r;
+      float x=dot(p,S),w=smoothstep(1.05,3.,r);p+=S*(x>0.?x*(mix(.95,.5,press)-1.):x*(.7+1.5*press))*w;
+      p+=cross(S,vec3(0.,1.,0.))*sin(t*5.+x*2.)*.05*w*press;
+      float f=fract(position.x*2.-t*.35+position.y*.7);k=(.16+.9*pow(f,6.))*(.35+press)*smoothstep(0.,.06,position.x)*smoothstep(1.,.94,position.x)*(1.-.5*smoothstep(3.,8.,-x));
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+    fragmentShader: 'uniform float power,press;varying float k;void main(){gl_FragColor=vec4(mix(vec3(.16,.42,1.),vec3(.55,.5,1.),press)*k*power,1.);}', uniforms: { S: U(V()), press: U(0), t: U(0), power: U(0) }, ...add }));
+    m.frustumCulled = m.visible = false; m.renderOrder = 2; sol.root.add(m); return m;
+  });
+  /* Vent du Soleil : chaque grain contourne le bouclier */
+  const wind = once(() => dust(14000, (p, s, i) => { p[i] = rnd(); p[i + 1] = rnd() * TAU; p[i + 2] = 6.5 * Math.sqrt(rnd()); s[i] = rnd() ** 7; s[i + 1] = rnd(); s[i + 2] = rnd(); },
+    `uniform vec3 S;uniform float press,power;void main(){float f=fract(position.x+t*(.16+.1*seed.y)),x=9.-23.*f,nose=mix(3.2,2.,press),w=sqrt(max(nose-x,0.)*2.6),near=smoothstep(nose+2.5,nose,x);
+      float r=sqrt(position.z*position.z+w*w*near);vec3 a=normalize(cross(S,vec3(0.,1.,0.))),b=cross(a,S);vec4 v=modelViewMatrix*vec4(S*x+(a*cos(position.y)+b*sin(position.y))*r,1.);
+      float skin=exp(-(r-w)*1.6)*near;col=vec4(mix(vec3(1.,.42,.12),vec3(1.,.78,.5),skin),power*smoothstep(0.,.12,f)*smoothstep(1.,.6,f)*(.1+.9*seed.x+.35*skin));
+      gl_PointSize=dot1(.022+.05*seed.x,-v.z);gl_Position=projectionMatrix*v;}`, { S: U(V()), press: U(0), power: U(0) }, sol.root));
+  let turned = 0;
+  const tempete = {
+    title: 'Une tempête solaire nous frappe', T: 50, world: sol, spin: .12, look: V(), alive: true, storm: 0, erupt: null,
+    caps: [[0, 'Le Soleil s’agite. Autour de ses taches, des arches de gaz se tordent, prêtes à rompre.'], [FIRE + .6, 'L’une d’elles casse. Des milliards de tonnes de gaz brûlant partent droit vers la Terre.'],
+      [START + 5.5, 'D’habitude, le voyage prend plusieurs jours. En 1859, il a duré moins de 18 heures.'], [HURT + .6, 'Notre bouclier magnétique encaisse le choc. Il s’écrase côté jour et s’étire côté nuit.'],
+      [28.5, 'Des aurores s’allument presque jusqu’aux tropiques. La tempête fait aussi naître des courants dans les lignes électriques.'], [35.5, 'Des régions entières s’éteignent, des satellites tombent en panne. En 1989, le Québec a perdu son courant.'],
+      [42.5, 'Risque réel : élevé, un jour ou l’autre. Sans danger pour notre corps, mais pas pour nos réseaux. En 2012, une telle tempête nous a manqués de neuf jours.']],
+    shots: [[0, () => fly(0, earth.lon + 1.6, .1, 34, .01)], [.1, () => fly(0, earth.lon + 1.4, .14, 25, 8)], [START, () => fly(-1, earth.lon + 1.2, .42, 58, 6)], [HURT - 4.5, () => fly(EARTH, Math.PI - 1.2, .2, 15, 4.5)], [HURT + .5, () => fly(EARTH, Math.PI - 1.5, .24, 12.5, 6)],
+      [28, () => fly(EARTH, .75, .72, 4.2, 4)], [33, () => fly(EARTH, .3, .62, 3.6, 13)]],
+    begin() {
+      shield(); wind(); cloud(); blaze(); this.storm = 0; this.erupt = null; this.look.copy(earth.pos).multiplyScalar(.5);
+      turned = earth.mesh.rotation.y; earth.mesh.rotation.y = earth.lon - .2; // l'Europe et l'Afrique du Nord côté nuit, face à la caméra
+    },
+    run(s, ds, clock) {
+      const S = earth.pos.clone().normalize(), a = s - FIRE, go = s - START + 1, trip = clamp(go / (HURT - START + 1), 0, 1), hit = s - HURT, f = cloud(), u = f.material.uniforms, m = shield(), w = wind();
+      orbits(.25 * (1 - smooth(HURT - 4, HURT - 1, s))); moon.hush = true; if (s >= FIRE && s - ds < FIRE) this.erupt = S.clone().add(V(0, .12, 0)).normalize();
+      if (a > 0) { calmFlash(.35 * Math.exp(-a * 2.6)); FX.shake = .012 * Math.exp(-a * 1.2); }
+      /* La bulle de gaz quitte le Soleil, enfle, et finit par nous envelopper */
+      const D = earth.pos.length(), x = mix(sun.R * .9, D - 1, trip ** 1.15), R = mix(2.5, 10.5, trip);
+      f.visible = go > 0 && hit < 3.5; f.position.copy(S).multiplyScalar(x); f.scale.setScalar(R * 2.3); u.at.value.copy(f.position); u.R.value = R; u.age.value = s * 6; u.hot.value = 1; u.power.value = .42 * smooth(0, 2, go) * (1 - smooth(-1.5, 3, hit)) * mix(1, .6, trip);
+      const press = smooth(-.5, 1.2, hit) * (1 - .25 * smooth(4, 9, hit)), near = smooth(HURT - 5, HURT - 2, s) * (1 - smooth(27.5, 30, s));
+      S.negate(); // vers le Soleil
+      m.visible = w.visible = near > 0; m.position.copy(earth.pos); w.position.copy(earth.pos);
+      m.material.uniforms.S.value.copy(S); m.material.uniforms.press.value = press; m.material.uniforms.t.value = clock % 3600; m.material.uniforms.power.value = near * .8;
+      w.u.S.value.copy(S); w.u.press.value = press; w.u.t.value = clock % 3600; w.u.power.value = near * mix(.25, 1, smooth(-1.5, .5, hit)) * 1.5;
+      if (hit > -.4) { calmFlash(.22 * Math.exp(-Math.abs(hit) * 4)); FX.shake = Math.max(FX.shake, .02 * Math.exp(-Math.abs(hit) * 1.1)); }
+      blaze().at(earth.pos.clone().addScaledVector(S, 2.1), 5, hit > -.4 ? 1.1 * Math.exp(-Math.abs(hit) * 1.4) : 0);
+      this.storm = smooth(-1, 9, hit); eu().outage.value = .001 + .55 * smooth(34.5, 41, s);
+    },
+    end() { shield().visible = wind().visible = cloud().visible = false; earth.mesh.rotation.y = turned; },
+  };
+
   /* ---------- Voyage à la lumière ----------
      Échelle réelle, planètes alignées. s -> distance : lent près des astres, très rapide entre eux */
   const HOLD = 4.5, LEG = 7.6, C = 299792.458 * KM, X = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => i ? SOL[i].el[0] * AU : 0), rk = i => SOL[i].km * KM;
@@ -481,7 +536,7 @@ void main(){vec2 p=(vUv-.5)*2.;float r=length(p);if(r>1.)discard;vec2 d=p/max(r,
     end() { c.setScale(0); },
   };
 
-  const all = { lumiere, asteroide, 'lune-brisee': lune, geante, nuit, trou, andromede, supernova };
+  const all = { lumiere, asteroide, 'lune-brisee': lune, geante, nuit, trou, andromede, supernova, tempete };
   Object.entries(all).forEach(([id, a]) => { a.id = id; a.reset = () => { reset(); moon.hush = false; }; });
   return all;
 };

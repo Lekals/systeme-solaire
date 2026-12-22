@@ -23,6 +23,7 @@ self.LIFE = c => {
   /* ---------- Aurores ----------
      Des rideaux de lumière dressés en ovale autour de chaque pôle, et une lueur posée sur l'air en dessous.
      own : pôle (1 ou -1), rang du rideau, puis 0 pour un rideau, ou 1 à 5 pour les bandes qui forment la lueur (une seule, plate, passerait sous le sol) */
+  const RED = V(1.1, .1, .16); // très haut et très loin des pôles, l'oxygène donne du rouge
   const veils = ribbons(16, 200, n => [n % 2 ? -1 : 1, Math.min(3, n >> 1), Math.max(0, (n >> 1) - 2)], 3), auroras = [];
   function aurora(b) {
     const [low, high, tall, wide] = b.aurora;
@@ -87,10 +88,10 @@ void main(){float a=k.x*6.2831853,s=k.z*9.;vec2 e=vec2(cos(a),sin(a));
     star = { b, loops, burst, drops, flash, age: 99, next: 8, storm: 0 };
   }
   /* Une éruption part du bord visible du disque, là où elle se détache le mieux sur le noir */
-  function erupt() {
+  function erupt(way) {
     const s = star; v.copy(camera.position).sub(s.b.pos).normalize(); w.set(0, 1, 0).cross(v).normalize();
     const a = -.35 + rnd() * (Math.PI + .7), up = v.clone().cross(w);
-    v.multiplyScalar(.22).addScaledVector(w, Math.cos(a)).addScaledVector(up, Math.sin(a)).normalize(); s.site = v.clone().applyQuaternion(s.b.group.quaternion.clone().invert());
+    v.multiplyScalar(.22).addScaledVector(w, Math.cos(a)).addScaledVector(up, Math.sin(a)).normalize(); if (way) v.copy(way); s.site = v.clone().applyQuaternion(s.b.group.quaternion.clone().invert());
     s.burst.material.uniforms.at.value.copy(v).applyQuaternion(s.b.mesh.getWorldQuaternion(q).invert());
     s.age = 0; s.next = 13 + rnd() * 6;
   }
@@ -132,9 +133,11 @@ void main(){float s=k.x,y=k.y,f=pow(1.-s,1.6)*smoothstep(0.,.025,s)*exp(-y*y*(k.
     state: () => ({ eruption: star.burst.visible, orage: star.storm, aurores: auroras.filter(a => a.m.visible).map(a => a.b.id), boucles: star.loops.visible, cometes: comets.filter(x => x.b.group.visible).map(x => [x.b.id, +x.b.awake.toFixed(2)]) }),
     /* act : scène en cours ; near(b) : rayon à l'écran en pixels ; thrift : l'appareil peine, on dessine moins */
     update({ dt, clock, act, real, near, focus, line, thrift }) {
-      const quiet = act && !act.light, s = star, disc = near(s.b);
+      const quiet = act && !act.light && !act.alive, s = star, disc = near(s.b);
       s.storm *= Math.exp(-dt / 14);
-      if (!quiet) {
+      if (act?.alive) { // une scène commande elle-même l'éruption et la force des aurores
+        s.age += dt * !!act.play; s.storm = act.storm; if (act.erupt) { erupt(act.erupt); act.erupt = null; }
+      } else if (!quiet) {
         s.age += dt; s.next -= dt; if (s.next <= 0 && (!calm || focus === s.b)) erupt();
         if (s.age > 4 && s.age - dt <= 4) s.storm = 1; // la tempête arrive sur les planètes : les aurores redoublent
       }
@@ -149,7 +152,8 @@ void main(){float s=k.x,y=k.y,f=pow(1.-s,1.6)*smoothstep(0.,.025,s)*exp(-y*y*(k.
       }
       auroras.forEach(({ b, m }) => {
         m.visible = !quiet && near(b) > 22; if (!m.visible) return;
-        m.material.uniforms.time.value = clock % 3600; m.material.uniforms.power.value = .85 + .75 * s.storm; m.geometry.setDrawRange(0, thrift ? 200 * 6 * 2 : Infinity);
+        m.material.uniforms.time.value = clock % 3600; m.material.uniforms.power.value = .85 + .75 * s.storm;
+        const far = act?.alive ? act.storm : 0, u = m.material.uniforms; u.wide.value = b.aurora[3] + .5 * far; u.tall.value = b.aurora[2] * (1 + .5 * far); u.high.value.set(...b.aurora[1]).lerp(RED, far); m.geometry.setDrawRange(0, thrift ? 200 * 6 * 2 : Infinity);
       });
       comets.forEach(({ b, coma, tail }) => {
         const on = !act && real < .02, r = Math.hypot(b.au.x, b.au.y, b.au.z); b.group.visible = b.orbit.visible = on; if (!on) return;

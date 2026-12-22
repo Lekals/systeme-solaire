@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 test('chaque scénario va au bout, se rejoue et se quitte', async () => {
   const s = await site(); const { page, errors, go, see, start } = await open(s, { width: 740, height: 360 });
   try {
-    for (const id of ['asteroide', 'lune-brisee', 'geante', 'nuit', 'trou', 'supernova', 'andromede']) {
+    for (const id of ['asteroide', 'lune-brisee', 'geante', 'nuit', 'trou', 'supernova', 'tempete', 'andromede']) {
       await start(id); await go(2.2); let v = await see(); assert.equal(v.hash, id); assert.match(v.mode, /acting/);
       for (let i = 0; i < 6; i++) await go(10); v = await see(); assert.match(v.say, /^Risque réel/, id); assert.equal(v.play, 'Rejouer');
       assert.ok(v.overflow <= 0); assert.deepEqual(errors, [], id);
