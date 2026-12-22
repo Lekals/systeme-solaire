@@ -29,6 +29,7 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Grandes lueurs** : les ajouter à `soft.scene`, dessinée en basse définition, plutôt qu'à la scène : des centaines de grands points transparents coûtent très cher sur téléphone.
 - **Espace vivant** (`life.js`) : aurores (`aurora` dans `SOL`), boucles et éruptions du Soleil, comètes. Cachés pendant les scénarios et quand c'est trop petit ; `window.vivant()` donne leur état aux tests. Une éruption renforce les aurores. Vues du menu « Admirer » : `SHOWS` dans `app.js`.
 - **Comètes** : astres de `sol.bodies` placés après `SOL`, donc ignorés des scènes. Leur bouton n'apparaît que si on les visite ; elles sont cachées à l'échelle réelle. Ajouter une comète : `LIFE.COMETS`.
+- **Aspect d'une planète** : réglé par ses données dans `SOL` (`flat`, `gas`, `dust`, `turb`, `tone`, `dusk`, `air`, expliqués en tête de liste). Les ombres des lunes sur Jupiter et Saturne sont calculées (`occ`) ; pas celle de la Lune, trop fréquente à cause des distances compressées.
 - **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
 
 ## Pièges déjà rencontrés

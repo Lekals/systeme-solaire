@@ -4,7 +4,7 @@
 const CODE = 'code', STATIC = 'fichiers-1';
 const PAGE = ['./', 'app.js', 'worlds.js', 'scenes.js', 'life.js', 'glass.js', 'installer.js', 'manifest.webmanifest'];
 const FILES = ['vendor/three.min.js', 'fonts/jost.woff2', 'icons/icone.svg', 'tex/anneaux.png',
-  ...['soleil', 'mercure', 'venus', 'terre', 'nuit', 'mer', 'nuages', 'lune', 'mars', 'jupiter', 'saturne', 'uranus', 'neptune'].map(n => `tex/${n}.jpg`)];
+  ...['soleil', 'mercure', 'venus', 'terre', 'nuit', 'mer', 'nuages', 'lune', 'mars', 'jupiter', 'saturne'].map(n => `tex/${n}.jpg`)];
 const fresh = urls => urls.map(u => new Request(u, { cache: 'reload' }));
 
 self.addEventListener('install', e => e.waitUntil((async () => {
