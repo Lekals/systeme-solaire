@@ -212,6 +212,10 @@ header{z-index:2}
 [data-layout=low] #coach p{font-size:17px;bottom:calc(var(--b) + var(--dock,56px) + 10px)}
 @media(pointer:fine){#coach[data-step='1'] i:first-child{left:-15px;top:-24px;width:30px;height:48px;border-radius:15px;background:#0006}
 #coach[data-step='1'] i:first-child::after{content:"";position:absolute;left:50%;top:16px;width:4px;height:10px;margin-left:-2px;border-radius:2px;background:#fff;translate:0 var(--roll,0)}}
+/* Contemplation : sans geste, l'interface s'efface (rest dans app.js) ; au retour, la fiche n'attend pas */
+.resting :is(header,#dock,#info,#hint,#labels,#info.on+#veil){opacity:0;transition:opacity 1.6s;pointer-events:none}
+.resting :is(header,#dock,#info) *{pointer-events:none}.resting #scene{cursor:none}
+#labels{transition:opacity .5s}.back :is(#info.on,#hint.on,#info.on+#veil){transition-delay:0s}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
 </style>
 </head>
