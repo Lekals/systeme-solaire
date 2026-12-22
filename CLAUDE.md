@@ -23,6 +23,8 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - **Mises en page** : `html[data-layout]` vaut `large`, `small` (portrait) ou `low` (paysage bas) ; `html[data-world]` vaut `sol`, `other`, `galaxy` ou `duel` (comparateur).
 - **Scènes** (`scenes.js`) : durée, phrases, plans de caméra, `begin/run/late/camera/end`. Ajouter un scénario : la scène, une carte `data-go` dans `index.html`, et son nom dans `tests/experiences.test.mjs`.
 - **Échelle réelle** : `AU` et `KM` convertissent les vraies distances ; ailleurs, tailles et distances sont compressées.
+- **Qualité** (`LEVELS`, `pacing` dans `app.js`) : automatique, sans réglage à l'écran. Six crans, retenus par monde et par scène, lisibles dans `html[data-quality]` (0 = maximum). Les tests simulent un appareil lent avec `window.cadence`.
+- **Grandes lueurs** : les ajouter à `soft.scene`, dessinée en basse définition, plutôt qu'à la scène : des centaines de grands points transparents coûtent très cher sur téléphone.
 - **Lunes** : ce sont des astres de `SOL` avec un parent (`of`), placés après les planètes à chaque image.
 
 ## Pièges déjà rencontrés
@@ -32,10 +34,11 @@ En ligne : https://lekals.github.io/systeme-solaire/ (GitHub Pages, branche `mai
 - Les étoiles n'ont pas les mêmes uniforms que les planètes : tester `b.star` avant d'écrire dans un matériau.
 - En portrait, reculer la caméra des scènes pour que le sujet tienne en largeur.
 - Lueurs et boules de feu : `depthTest: false`, sinon le globe les coupe.
+- Changer la taille de l'image l'efface : le faire avant de dessiner, jamais après, sinon l'écran clignote.
 - Respecter `prefers-reduced-motion` (constante `calm`) pour secousses, flashs et vibrations.
 
 ## Suite envisagée
-1. Vérifier la fluidité sur de vrais téléphones, surtout `#trou` et `#andromede` ; réglage de qualité si besoin.
+1. Vérifier sur de vrais téléphones que la qualité automatique suffit, surtout dans `#trou` et `#andromede`.
 2. Son discret, coupé par défaut, et vibrations pendant les catastrophes (l'API de vibration n'existe pas dans Safari sur iPhone).
 3. App Store et Google Play avec Capacitor.
 

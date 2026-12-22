@@ -315,7 +315,7 @@ void main(){
   gl_FragColor=vec4(clamp(k,0.,1.),1.);
 }`,
   /* Trou noir : on suit chaque rayon de lumière, courbé par la gravité, à travers le disque de gaz */
-  HOLE: `uniform sampler2D sky;uniform vec3 at;uniform vec4 sun;uniform mat3 inv;uniform float time,unit;varying vec3 vW;
+  HOLE: `uniform sampler2D sky;uniform vec3 at;uniform vec4 sun;uniform mat3 inv;uniform float time,unit,fine;varying vec3 vW;
 #define OCT 3
 ${NOISE}
 void main(){
@@ -327,7 +327,7 @@ void main(){
   for(int i=0;i<150;i++){
     float r2=dot(p,p),r=sqrt(r2);
     if(r<1.){fall=1.;break;}if(r>18.5&&dot(p,d)>0.)break;
-    float s=clamp(r*(r<4.?.055:.11),.03,1.1);vec3 q=p;
+    float s=clamp(r*(r<4.?.055:.11),.03,1.1)*fine;vec3 q=p;
     d+=-1.5*h2*p/(r2*r2*r)*s;p+=d*s;
     if(q.y*p.y<0.){
       vec3 x=mix(q,p,q.y/(q.y-p.y));float R=length(x);
