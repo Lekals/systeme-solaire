@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 /* Contraste du texte secondaire sur un panneau, avec du blanc pur derrière : le pire cas possible */
 async function contrast(page, id) {
   const box = await page.locator(id).boundingBox(), clip = { x: box.x + 30, y: box.y + 6, width: box.width - 60, height: box.height - 12 };
-  const hide = await page.addStyleTag({ content: `#scene,#labels,${id} *{visibility:hidden!important}body{background:#fff!important}` });
+  const hide = await page.addStyleTag({ content: `#scene,#labels,${id} *{visibility:hidden!important}body{background:#fff!important}${id === '#dock' ? '#veil{display:none}' : ''}` });
   const png = (await page.screenshot({ clip })).toString('base64'); await hide.evaluate(el => el.remove());
   return page.evaluate(async ([png, id]) => {
     const im = new Image(); im.src = `data:image/png;base64,${png}`; await im.decode();
@@ -30,11 +30,15 @@ test('le texte reste lisible sur le verre, et la version allégée retire le flo
   } finally { await s.close(); }
 });
 
-test('la bulle suit l’astre choisi, et l’espace attend derrière le menu', async () => {
+test('le point suit l’astre choisi, la vitesse et les détails s’ouvrent, et l’espace attend derrière le menu', async () => {
   const s = await site(); const { page, errors, go, pick } = await open(s, { width: 740, height: 360 });
-  const gap = () => page.evaluate(() => { const a = document.querySelector('#bubble').getBoundingClientRect(), b = document.querySelector('#picks [aria-pressed=true]').getBoundingClientRect(); return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width)); });
+  const gap = () => page.evaluate(() => { const mid = q => { const r = document.querySelector(q).getBoundingClientRect(); return r.x + r.width / 2; }; return Math.abs(mid('#bubble') - mid('#picks [aria-pressed=true]')); });
+  const shown = q => page.locator(q).isVisible();
   try {
     for (const n of ['Mars', 'Jupiter', 'Vénus']) { await pick(n); await go(.5); assert.ok(await gap() < 1, n); }
+    assert.equal(await page.locator('#info dl>div:visible').count(), 3); await page.click('#facts'); assert.ok(await page.locator('#info dl>div:visible').count() > 3);
+    await page.click('#rate'); assert.ok(await shown('#speed') && !await shown('#picks')); await page.fill('#speed', '80'); await go(.2); assert.match(await page.textContent('#rate'), /mois|jours/);
+    await page.click('#rate'); assert.ok(!await shown('#speed') && await shown('#picks'));
     await page.keyboard.press('Escape'); await go(.5); assert.equal(await page.evaluate(() => document.querySelector('#bubble').className), '');
     const date = () => page.evaluate(() => document.querySelector('#date').textContent);
     await go(3); await page.click('#explore'); const was = await date(); await go(5); assert.equal(await date(), was);
