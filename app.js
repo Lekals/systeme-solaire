@@ -133,7 +133,7 @@ float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<OCT;i++){s+=a*noise(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 const PLANET = `uniform sampler2D map;uniform vec4 rim,tone;uniform vec3 star,dusk;uniform float amb,bump,lit,heat;varying vec2 vUv;varying vec3 vN,vW,vV,vP,vO,vS;
 #ifdef EARTH
-uniform sampler2D night,sea,clouds;uniform vec3 hit;uniform float drift,age,ash,cook,ice,rain,tick;
+uniform sampler2D night,sea,clouds;uniform vec3 hit;uniform vec4 nova;uniform float drift,age,ash,cook,ice,rain,tick;
 #define OCT 4
 ${NOISE}
 #endif
@@ -213,6 +213,8 @@ void main(){
   vec3 n=texture2D(night,vUv).rgb;
   c+=pow(max(n.r-.2,0.)*1.5,1.5)*vec3(1.5,.92,.45)*(1.-day*lit)*(1.-cl*.7)*(1.-frost*ice)*(1.-dry)*(1.-ash)*(age<0.?1.:0.)*(1.-.8*rain)*(1.+.5*(1.-lit));
   c+=glow*(1.-.75*ash);
+  /* Seconde source de lumière, très lointaine : la supernova */
+  if(nova.w>0.){float k=dot(N,nova.xyz);c+=(mix(base,vec3(.9),cl*.8)*max(k,0.)*.5+water*pow(max(dot(reflect(-nova.xyz,N),V),0.),60.)*(1.-cl)+vec3(.45,.65,1.)*pow(1.-max(dot(G,V),0.),4.)*smoothstep(-.15,.4,k))*vec3(.72,.86,1.15)*nova.w;}
   #else
   float mu=max(dot(G,V),0.);
   #ifdef DUST
@@ -384,7 +386,7 @@ function start(img) {
     { map: galaxy.texture }, { side: THREE.BackSide, depthWrite: false, depthTest: false }));
   sky.scale.setScalar(2000); sky.rotation.copy(tiltSky); sky.renderOrder = -2; scene.add(sky);
 
-  const FX = { px: { value: 1 }, flash: 0, shake: 0, blur: 0 };
+  const FX = { px: { value: 1 }, flash: 0, shake: 0, blur: 0, dark: 0 };
   const DPR = { value: 1 }, FINE = { value: 1 }, CLOSE = { value: 1 }, WIND = { value: 0 }; // DPR : pixels par point ; FINE : longueur des pas le long d'un rayon de lumière ; CLOSE : détails fins des nuages ; WIND : temps des nuages
   const clouds = [], REAL = { value: 0 }; // REAL : 0 = échelle adaptée, 1 = échelle réelle
   const STRETCH = `uniform float real;float stretch(float r){return exp(mix(log(r),log(${AU.toFixed(3)}*pow(r/26.,${(1 / .42).toFixed(5)})),real));}`;
@@ -427,6 +429,8 @@ function start(img) {
     vec4 v=modelViewMatrix*vec4(R*cos(a),position.y*R/position.x,-R*sin(a),1.);
     o=.18+.5*seed.y*seed.y;gl_PointSize=clamp((.6+seed.y)*150./-v.z,1.,3.)*dpr;gl_Position=projectionMatrix*v;}`,
   `varying float o;void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(.5,.4,.29,o*o*1.5);}`, sol.root);
+
+  sol.belt = sol.root.children[0]; // une scène peut la cacher
 
   /* Astres */
   const ringMap = tex('anneaux'), LINE = { value: .001 }; // LINE : taille d'un pixel à une distance de 1
@@ -480,7 +484,7 @@ function start(img) {
       const u = { map: b.bake || b.paint != null ? bake(b) : tex(b.id), rim: vec4(b.rim), star: new THREE.Vector3(...w.light), amb: .008, bump: (b.bake ? b.bake.kind ? .02 : 0 : b.bump || 0) * b.R }, defines = {};
       if (u.bump) defines.BUMP = 1;
       if (b.bake?.kind === 2) defines.LAVA = 1;
-      if (b.id === 'terre') { defines.EARTH = 1; Object.assign(u, { night: tex('nuit'), sea: tex('mer'), clouds: tex('nuages'), drift: 0, hit: new THREE.Vector3(0, 1, 0), age: -1, ash: 0, cook: 0, ice: 0, rain: 0, tick: 0 }); }
+      if (b.id === 'terre') { defines.EARTH = 1; Object.assign(u, { night: tex('nuit'), sea: tex('mer'), clouds: tex('nuages'), drift: 0, hit: new THREE.Vector3(0, 1, 0), age: -1, ash: 0, cook: 0, ice: 0, rain: 0, tick: 0, nova: new THREE.Vector4(0, 1, 0, 0) }); }
       if (b.ring) { defines.RING = 1; Object.assign(u, { ring: ringMap, axis }); }
       if (b.tone) u.tone = vec4(b.tone);
       const dusk = u.dusk = new THREE.Vector3(...(b.dusk || DUSK));
@@ -1232,7 +1236,7 @@ function start(img) {
     if (world === sol) {
     SOL[EARTH].mesh.material.uniforms.drift.value = (clock * .0006) % 1; SOL[EARTH].mesh.material.uniforms.tick.value = clock % 900;
     belt.time.value = jump ? jump.belt + clamp(jump.to - jump.from, -4000, 4000) * jump.e : belt.time.value + rate * dt; WIND.value = clock * .06;
-    FX.flash = FX.shake = FX.blur = 0;
+    FX.flash = FX.shake = FX.blur = FX.dark = 0;
     if (act) playAct(dt);
     SOL.forEach(b => {
       if (b.of == null) return;
@@ -1246,7 +1250,7 @@ function start(img) {
     SOL.forEach(b => { b.shade?.forEach((o, i) => { b.mesh.material.uniforms.occ.value[i].set(o.pos.x - b.pos.x, o.pos.y - b.pos.y, o.pos.z - b.pos.z, o.group.visible ? o.R * o.s : 0); }); });
     act?.late?.(act.s, act.play ? dt : 0, clock);
     life.update({ dt, clock, act, real: REAL.value, near: b => b.R * b.s * pxPer(b.pos), focus: BODIES[focus], line: LINE.value, thrift: level > 2 });
-    } else if (act) { FX.flash = FX.shake = FX.blur = 0; playAct(dt); }
+    } else if (act) { FX.flash = FX.shake = FX.blur = FX.dark = 0; playAct(dt); }
 
     /* Caméra */
     if (focus < 0 && idle > 3 && !flight && !calm && !act?.light && !world.duel) goal.th += dt * (world.map ? .008 : .012);
@@ -1268,13 +1272,13 @@ function start(img) {
       cam.ph = ph = mix(cam.ph, goal.ph, k); cam.d = d = Math.exp(mix(Math.log(cam.d), Math.log(goal.d), k)); th = frame + cam.th;
     }
     /* Voyage : on accélère, l'image file, le monde change au plus sombre, puis on ralentit */
-    final.uniforms.warp.value = FX.blur; final.uniforms.gloom.value = 1; final.uniforms.flash.value = FX.flash;
+    final.uniforms.warp.value = FX.blur; final.uniforms.gloom.value = 1 - FX.dark; final.uniforms.flash.value = FX.flash;
     if (warp) {
       const w = warp; w.k = Math.min(1, w.k + dt / 2);
       if (w.k >= .5 && !w.done) { w.done = true; show(w.to); w.mid?.(); if (w.to.duel) versus(); th = cam.th; ph = cam.ph; d = cam.d; }
       const h = w.k < .5 ? w.k * 2 : 2 - w.k * 2, e = h * h * (3 - 2 * h);
       if (!calm) { d *= Math.exp(w.way * (w.done ? -1 : 1) * h * h * 1.5); final.uniforms.warp.value = e; }
-      final.uniforms.gloom.value = 1 - Math.pow(h, 5);
+      final.uniforms.gloom.value *= 1 - Math.pow(h, 5);
       if (w.k === 1) { warp = null; w.then?.(); if (world.catalogue) hint(); }
     }
     if (act) { act.lens = mix(act.lens || 1, act.zoom || 1, ease(8)); d *= act.lens * clamp(Math.pow(1 / camera.aspect, .85), 1, 1.6); }
