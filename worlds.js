@@ -277,7 +277,7 @@ void main(){
   else{k=mix(a,b,smoothstep(.3,.6,m))*(.8+.4*f);float q=1.-abs(2.*fbm(o*4.2+n)-.94);k=mix(k,c,smoothstep(.93,1.,q)*.7);}
   gl_FragColor=vec4(clamp(k,0.,1.),1.);
 }`,
-  /* Lunes peintes d'après leur aspect connu : 0 Io, 1 Europe, 2 Ganymède, 3 Callisto, 4 Titan */
+  /* Lunes peintes d'après leur aspect connu : 0 Io, 1 Europe, 2 Ganymède, 3 Callisto, 4 Titan ; et deux planètes : 5 Uranus, 6 Neptune */
   MOON: `uniform float kind;varying vec2 vUv;
 #define OCT 6
 ${NOISE}
@@ -309,8 +309,19 @@ void main(){
     k=mix(vec3(.3,.25,.2),vec3(.42,.36,.29),smoothstep(.35,.62,m));vec3 a=pits(d,5.,.35),b=pits(d,13.,.75),c=pits(d,30.,.85);
     float q=acos(clamp(dot(d,normalize(vec3(.55,.25,.8))),-1.,1.));k=mix(k,vec3(.72,.67,.6),exp(-q*q*22.)*.75+.3*smoothstep(.5,1.,sin(q*62.))*smoothstep(.62,.1,q));
     k=mix(k,vec3(.88,.86,.8),clamp(a.z*.8+b.y*.55+c.y*.6+b.z*.3,0.,1.));k*=1.-.22*max(b.x,c.x);k*=.7+.6*f;
-  }else{
+  }else if(kind<4.5){
     k=mix(vec3(.84,.55,.2),vec3(.76,.46,.16),smoothstep(.3,.65,fbm(vec3(d.x*1.2,d.y*3.,d.z*1.2)+n*.5)));k=mix(k,vec3(.6,.37,.16),smoothstep(.55,1.,d.y)*.5);k=mix(k,vec3(.62,.4,.17),smoothstep(.5,.66,m)*smoothstep(.45,.1,abs(d.y))*.4);
+  }else if(kind<5.5){
+    /* Uranus : presque lisse, bandes à peine visibles, calotte claire au pôle éclairé */
+    float y=d.y+.02*(n-.47),s=noise(vec3(y*9.,3.,1.))-.5;k=mix(vec3(.66,.84,.87),vec3(.6,.81,.86),smoothstep(-.2,.4,y))*(1.+.05*s);
+    k=mix(k,vec3(.8,.92,.92),smoothstep(.6,.86,y)*.75);k=mix(k,vec3(.86,.94,.95),smoothstep(.985,.94,y)*smoothstep(.62,.72,y)*.18);
+    k=mix(k,vec3(.93,.97,.97),smoothstep(.62,.74,fbm(d*vec3(3.,22.,3.)+6.))*.1);k*=.985+.03*f;
+  }else{
+    /* Neptune : bleu pâle (couleurs corrigées en 2024), bandes discrètes, une tache sombre et des cirrus blancs */
+    float y=d.y+.03*(n-.47),s=noise(vec3(y*7.,8.,2.))-.5;k=mix(vec3(.5,.69,.84),vec3(.43,.62,.8),smoothstep(.1,.9,abs(y+.1)))*(1.+.13*s);
+    vec2 q=vec2(atan(d.z,d.x)-.6,asin(d.y)+.36)/vec2(.24,.1);float r=length(q+.12*(vec2(m,f)-.47));k*=1.-.26*smoothstep(1.25,.5,r);
+    float c=smoothstep(.55,.78,fbm(d*vec3(5.,46.,5.)+n*2.))*(smoothstep(.22,.05,abs(d.y+.52))+smoothstep(.13,.03,abs(d.y-.42))*.8);
+    c+=smoothstep(.3,.0,abs(length(q-vec2(0.,.3))-1.15))*smoothstep(.1,-1.1,q.y)*smoothstep(.35,.6,fbm(d*vec3(9.,50.,9.)+3.))*1.3;k=mix(k,vec3(.95,.98,1.),clamp(c,0.,1.)*.75);k*=.97+.06*f;
   }
   gl_FragColor=vec4(clamp(k,0.,1.),1.);
 }`,

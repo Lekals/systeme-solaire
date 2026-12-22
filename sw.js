@@ -2,9 +2,9 @@
    Le code passe d'abord par le réseau, pour toujours avoir la dernière version ; la copie locale sert de secours.
    Images, police et moteur 3D changent rarement : copie locale d'abord. Changer STATIC si l'un d'eux est modifié. */
 const CODE = 'code', STATIC = 'fichiers-1';
-const PAGE = ['./', 'app.js', 'worlds.js', 'scenes.js', 'glass.js', 'installer.js', 'manifest.webmanifest'];
+const PAGE = ['./', 'app.js', 'worlds.js', 'scenes.js', 'life.js', 'glass.js', 'installer.js', 'manifest.webmanifest'];
 const FILES = ['vendor/three.min.js', 'fonts/jost.woff2', 'icons/icone.svg', 'tex/anneaux.png',
-  ...['soleil', 'mercure', 'venus', 'terre', 'nuit', 'mer', 'nuages', 'lune', 'mars', 'jupiter', 'saturne', 'uranus', 'neptune'].map(n => `tex/${n}.jpg`)];
+  ...['soleil', 'mercure', 'venus', 'terre', 'nuit', 'mer', 'nuages', 'lune', 'mars', 'jupiter', 'saturne'].map(n => `tex/${n}.jpg`)];
 const fresh = urls => urls.map(u => new Request(u, { cache: 'reload' }));
 
 self.addEventListener('install', e => e.waitUntil((async () => {

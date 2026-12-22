@@ -2,8 +2,9 @@
 
 Un voyage 3D dans le navigateur, simple à utiliser : on touche un astre pour voler vers lui, on recule pour passer du système solaire à la Voie lactée, puis à l’Univers observable.
 
-- **Explorer** : 8 planètes à leur position du jour, 6 lunes, 7 autres systèmes, les galaxies voisines
+- **Explorer** : 8 planètes à leur position du jour, 6 lunes, 3 comètes sur leur vraie orbite, 7 autres systèmes, les galaxies voisines
 - **Expériences** : visite guidée, voyage à la vitesse de la lumière, comparateur de tailles, échelle réelle
+- **Admirer** : aurores polaires, éruptions solaires, comète la plus proche du Soleil
 - **Et si… ?** : six scénarios catastrophe, avec le risque réel à la fin
 - **Installable** sur téléphone et ordinateur, et utilisable sans réseau
 
@@ -24,6 +25,7 @@ Il n’y a ni compilation ni serveur : le dossier peut être publié tel quel su
 | `index.html` | Interface et styles, avec trois mises en page (`large`, `small`, `low`) |
 | `app.js` | Moteur : positions des planètes, shaders, caméra, navigation, lunes, comparateur |
 | `worlds.js` | Autres systèmes, galaxies, textes de la visite guidée |
+| `life.js` | Aurores, éruptions solaires, comètes |
 | `scenes.js` | Voyage à la lumière et scénarios |
 | `glass.js` | Verre liquide : point sous l’astre choisi, bords de la barre qui courbent l’image |
 | `sw.js`, `installer.js`, `manifest.webmanifest` | Installation et mode hors ligne |
@@ -33,7 +35,8 @@ Si un fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` change, augmentez le nu
 ## Sources et crédits
 
 - Positions des planètes : éléments orbitaux du JPL (NASA)
+- Orbites des comètes : Wikipédia ([Encke](https://en.wikipedia.org/wiki/Comet_Encke), [Halley](https://en.wikipedia.org/wiki/1P/Halley), [Tchouri](https://en.wikipedia.org/wiki/67P/Churyumov%E2%80%93Gerasimenko)), d’après le JPL
 - Textures : [Solar System Scope](https://www.solarsystemscope.com/textures/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), redimensionnées) et [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble)
 - [three.js](https://threejs.org) r160 (MIT, voir `vendor/three-LICENSE.txt`), police [Jost](https://github.com/indestructible-type/Jost) (OFL, voir `fonts/OFL.txt`)
 
-Les tailles, distances et durées sont adaptées pour rester visibles, sauf en échelle réelle, dans le voyage à la lumière et dans le comparateur. L’aspect des exoplanètes est imaginé ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes.
+Les tailles, distances et durées sont adaptées pour rester visibles, sauf en échelle réelle, dans le voyage à la lumière et dans le comparateur. L’aspect des exoplanètes est imaginé ; celui des lunes de Jupiter et de Saturne, d’Uranus et de Neptune est dessiné d’après les photos des sondes. Uranus et Neptune ont leurs [couleurs corrigées en 2024](https://www.ox.ac.uk/news/2024-01-05-new-images-reveal-what-neptune-and-uranus-really-look-0) ; de près, les plus fins détails des nuages et des anneaux sont ajoutés par le code.
