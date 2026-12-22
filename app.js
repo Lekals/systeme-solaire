@@ -534,7 +534,7 @@ function start(img) {
       p.onclick = () => world.duel || focus !== i ? goTo(i) : world.map && b.to ? enter() : goHome();
       return p;
     });
-    $('#picks').scrollLeft = 0;
+    $('#picks').scrollLeft = 0; showPace(false);
     html.dataset.world = world.duel ? 'duel' : world.map ? 'galaxy' : world === sol ? 'sol' : 'other';
     tell($('h1'), world.duel ? 'Vraies proportions' : world.map ? world.sub : world.name);
     if (world.map) { tell($('#date'), world.name); $('#today').classList.remove('on'); }
@@ -550,10 +550,18 @@ function start(img) {
   const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   function showRate() {
     const d = speedOf(slider), h = Math.round(d * 24), j = Math.round(d), m = Math.round(d / 30.44);
-    $('#rate').textContent = !playing ? 'En pause' : d < .96 ? `${h} h / s` : d < 45 ? `${j} jour${j > 1 ? 's' : ''} / s` : m < 12 ? `${m} mois / s` : '1 an / s';
+    $('#rate').textContent = !playing ? 'En pause' : d < .96 ? `${h} h/s` : d < 45 ? `${j} jour${j > 1 ? 's' : ''}/s` : m < 12 ? `${m} mois/s` : '1 an/s';
     $('#speed').style.setProperty('--p', `${slider}%`);
   }
-  $('#speed').oninput = e => { slider = sliderGoal = +e.target.value; saved = null; if (!playing) toggle(); showRate(); };
+  /* Toucher la vitesse remplace les astres par le curseur ; il s'efface seul après quelques secondes */
+  let paceTimer = 0;
+  function showPace(on) {
+    clearTimeout(paceTimer); if (on) paceTimer = setTimeout(() => $('#speed').matches(':active,:focus-visible') ? showPace(true) : showPace(false), 5000);
+    $('#dock').classList.toggle('pace', on); $('#rate').ariaExpanded = on;
+  }
+  $('#rate').onclick = () => { const on = !$('#dock').classList.contains('pace'); showPace(on); if (on) $('#speed').focus({ preventScroll: true }); };
+  $('#speed').oninput = e => { slider = sliderGoal = +e.target.value; saved = null; if (!playing) toggle(); showRate(); showPace(true); };
+  $('#facts').onclick = () => { const on = $('#info').classList.toggle('more'); $('#facts').ariaExpanded = on; tell($('#facts'), on ? 'Réduire' : 'En savoir plus'); };
   const PAUSE = 'M5 3h3.6v14H5zM11.4 3H15v14h-3.6z', PLAY = 'M6 3l11 7-11 7z';
   function toggle() {
     playing = !playing;
@@ -606,7 +614,7 @@ function start(img) {
     tell(el.querySelector('h2'), b.name.replace(/-/g, '\u2011')).classList.toggle('long', b.name.length > 8); tell(el.querySelector('p'), b.text);
     el.querySelector('dl').replaceChildren(...(real.on ? marble(b, i) : b.facts).map(([k, v]) => row(k, v)), ...(world === sol && b.of == null ? [row(i === EARTH ? 'Du Soleil' : 'De la Terre', '', 'far')] : []));
     $('#note').hidden = !b.imagined && !b.paint && b.paint !== 0; tell($('#note'), b.imagined ? 'Aspect imaginé : personne ne l’a encore vue de près.' : 'Surface dessinée d’après les photos des sondes.'); $('#enter').hidden = !b.to; if (b.to) tell($('#enter'), b.enter);
-    el.scrollTop = 0; el.classList.add('on');
+    $('#facts').hidden = el.querySelectorAll('dl>div').length < 4; el.scrollTop = 0; el.classList.add('on'); showPace(false);
     picks[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   }
 
@@ -915,8 +923,8 @@ function start(img) {
   const full = $('#full');
   if (document.fullscreenEnabled) {
     full.hidden = false;
-    full.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { full.hidden = true; });
-    addEventListener('fullscreenchange', () => { full.ariaLabel = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'; });
+    full.onclick = () => { menu.close(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { full.hidden = true; }); };
+    addEventListener('fullscreenchange', () => { tell(full, document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'); });
   }
 
   /* ---------- Boucle ---------- */
