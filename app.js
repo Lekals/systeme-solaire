@@ -9,6 +9,7 @@ const wrap = a => a - TAU * Math.round(a / TAU);
 /* ---------- Données ----------
    R : rayon affiché ; big : grossissement en vue d'ensemble ; day : rotation en heures ; rim : atmosphère
    flat : aplatissement réel aux pôles ; gas : pas de sol, bords assombris ; dust : sol sans air ; turb : nuages qui bougent
+   dem : pentes tirées des vraies altitudes, dans tex/ ; à défaut, relief déduit de la couleur (bump)
    tone : correction de couleur (rouge, vert, bleu, saturation) ; dusk : couleur du crépuscule ; air : épaisseur du halo
    el : a (ua), e, inclinaison, longitude moyenne, longitude du périhélie, nœud, degrés par siècle */
 const SOL = [
@@ -27,7 +28,7 @@ const SOL = [
     text: 'Le seul endroit connu où quelqu’un peut lire cette phrase.',
     facts: [['Diamètre', '12 756 km'], ['Journée', '24 heures'], ['Année', '365,25 jours'], ['Température', '15 °C'], ['Lunes', '1']],
     el: [1.00000261, .01671123, 0, 100.46457166, 102.93768193, 0, 35999.37244981] },
-  { id: 'mars', hd: 1, name: 'Mars', R: .7, big: 2, thumb: 18, tint: '#ff9d75', day: 24.62, tilt: 25.2, flat: .0059, bump: .016, tone: [.95, 1.14, 1, .84], dusk: [.42, .56, .8], air: 1.03, rim: [.95, .76, .62, .34],
+  { id: 'mars', hd: 1, name: 'Mars', R: .7, big: 2, thumb: 18, tint: '#ff9d75', day: 24.62, tilt: 25.2, flat: .0059, bump: .016, dem: 'mars-relief', tone: [.95, 1.14, 1, .84], dusk: [.42, .56, .8], air: 1.03, rim: [.95, .76, .62, .34],
     text: 'Son volcan Olympus Mons s’élève à environ 22 km, plus de deux fois l’Everest.',
     facts: [['Diamètre', '6 792 km'], ['Journée', '24 h 40'], ['Année', '687 jours'], ['Température', '−63 °C'], ['Lunes', '2']],
     el: [1.52371034, .0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 19140.30268499] },
@@ -140,6 +141,9 @@ ${NOISE}
 #ifdef RING
 uniform sampler2D ring;uniform vec3 axis;
 #endif
+#ifdef DEM
+uniform sampler2D dem;uniform mat4 modelMatrix;
+#endif
 #ifdef TURB
 uniform float turb,fine,time;
 #define OCT 4
@@ -152,14 +156,23 @@ ${COLOR}
 void main(){
   vec3 N=normalize(vN),L=normalize(-vW),V=normalize(vV),G=N;
   #ifdef BUMP
+  float guess=bump;
+  #ifdef DEM
+  /* Vraies pentes (rouge : vers l'est, vert : vers le nord), accentuées 3,5 fois. Bleu : 1 une fois la carte arrivée ; la couleur n'ajoute alors que le grain fin */
+  vec3 dem3=texture2D(dem,vUv).rgb;guess*=1.-.75*dem3.b;
+  #endif
   /* Relief déduit de la luminosité de la texture : il accroche la lumière près du terminateur */
   vec2 dx=dFdx(vUv),dy=dFdy(vUv);float h=dot(texture2D(map,vUv).rgb,vec3(.333));
-  vec2 dh=vec2(dot(texture2D(map,vUv+dx).rgb,vec3(.333))-h,dot(texture2D(map,vUv+dy).rgb,vec3(.333))-h)*bump;
+  vec2 dh=vec2(dot(texture2D(map,vUv+dx).rgb,vec3(.333))-h,dot(texture2D(map,vUv+dy).rgb,vec3(.333))-h)*guess;
   #ifdef EARTH
   dh*=1.-texture2D(sea,vUv).r;
   #endif
   vec3 sx=-dFdx(vV),sy=-dFdy(vV),a1=cross(sy,N),a2=cross(N,sx);float dt=dot(sx,a1);
   N=normalize(abs(dt)*N-sign(dt)*(dh.x*a1+dh.y*a2));
+  #ifdef DEM
+  vec3 up=normalize(vP),east=normalize(vec3(up.z,1e-5,-up.x));vec2 slope=(dem3.rg-.498)*.32*3.5*dem3.b*smoothstep(1.,.985,abs(up.y));
+  N=normalize(N-mat3(modelMatrix)*(east*slope.x+cross(up,east)*slope.y)/length(modelMatrix[0]));
+  #endif
   #endif
   float nl=dot(N,L),day=smoothstep(-.1,.3,nl),sun=max(nl,0.);
   vec2 at=vUv;float grain=1.;
@@ -441,6 +454,7 @@ function start(img) {
   const holeSky = () => ({ sky: galaxy.texture, at: new THREE.Vector3(), sun: new THREE.Vector4(0, 0, 0, 0), inv: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(tiltSky).invert()) });
   const holeMat = unit => { const m = mat(SH.HOLE, { ...holeSky(), time: 0, unit }, { transparent: true, depthWrite: false }); m.uniforms.fine = FINE; return m; };
   const bakes = {};
+  const flatland = new THREE.DataTexture(new Uint8Array([127, 127, 0, 255]), 1, 1); flatland.needsUpdate = true; // aucun relief, en attendant la carte
   const DUSK = [.9, .45, .25];
   const planet = (u, defines = { BUMP: 1 }) => { const m = mat(PLANET, { lit: 1, heat: 0, tone: vec4([1, 1, 1, 1]), dusk: new THREE.Vector3(...DUSK), ...u }, { defines }); if (defines.TURB) { m.uniforms.fine = CLOSE; m.uniforms.time = WIND; } return m; };
   function bake(b) {
@@ -491,6 +505,7 @@ function start(img) {
       const dusk = u.dusk = new THREE.Vector3(...(b.dusk || DUSK));
       if (b.gas || b.bake?.kind === 0) defines.GAS = 1;
       if (b.dust) defines.DUST = 1;
+      if (b.dem) { defines.DEM = 1; u.dem = flatland; }
       if (b.turb) { defines.TURB = 1; u.turb = b.turb; }
       if (b.id === 'jupiter') defines.SPOT = 1;
       /* Qui peut faire de l'ombre à qui. Pas la Lune : ses distances compressées donneraient une éclipse par mois */
@@ -579,17 +594,24 @@ function start(img) {
   }
   /* Textures 4K : chargées à l'approche d'un astre, libérées au départ */
   const HD = { list: [], id: 0, ready: null };
+  async function sheet(n) {
+    const got = await fetch(`tex/${n}.jpg`); if (!got.ok) throw new Error(n);
+    const x = new THREE.Texture(await createImageBitmap(await got.blob(), { imageOrientation: 'flipY', colorSpaceConversion: 'none' }));
+    x.flipY = false; x.wrapS = THREE.RepeatWrapping; x.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); x.needsUpdate = true; return x;
+  }
+  /* Relief : chargé à la première visite, puis gardé */
+  async function carve(b) {
+    const u = b.mesh.material.uniforms.dem; if (u.value !== flatland || b.carving) return;
+    b.carving = true; try { u.value = await sheet(b.dem); } catch { /* le relief déduit de la couleur suffit */ } b.carving = false;
+  }
   async function sharpen(i) {
     const turn = ++HD.id, b = BODIES[i];
     HD.ready = null;
     if (!b?.hd || world.duel || gl.capabilities.maxTextureSize < 4096 || navigator.connection?.saveData) return;
+    if (b.dem) carve(b);
     const u = b.mesh.material.uniforms, set = b.id === 'terre' ? [['map', 'terre-hd'], ['clouds', 'nuages-hd']] : [['map', b.id + '-hd']];
     try {
-      const maps = await Promise.all(set.map(async ([k, n]) => {
-        const bmp = await createImageBitmap(await (await fetch(`tex/${n}.jpg`)).blob(), { imageOrientation: 'flipY' });
-        const x = new THREE.Texture(bmp); x.flipY = false; x.wrapS = THREE.RepeatWrapping; x.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); x.needsUpdate = true;
-        return [u[k], x];
-      }));
+      const maps = await Promise.all(set.map(async ([k, n]) => [u[k], await sheet(n)]));
       if (turn === HD.id) HD.ready = maps; else maps.forEach(m => m[1].image.close());
     } catch { /* on garde la version 2K */ }
   }

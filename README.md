@@ -40,6 +40,7 @@ Si un fichier de `tex/`, `vendor/`, `fonts/` ou `icons/` change, augmentez le nu
 - Positions des planètes : éléments orbitaux du JPL (NASA)
 - Orbites des comètes : Wikipédia ([Encke](https://en.wikipedia.org/wiki/Comet_Encke), [Halley](https://en.wikipedia.org/wiki/1P/Halley), [Tchouri](https://en.wikipedia.org/wiki/67P/Churyumov%E2%80%93Gerasimenko)), d’après le JPL
 - Textures : [Solar System Scope](https://www.solarsystemscope.com/textures/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), redimensionnées) et [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble)
+- Relief de Mars : pentes calculées depuis [MarsTopo719](https://doi.org/10.5281/zenodo.6475460) de Mark Wieczorek ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), un modèle des altitudes mesurées par la sonde Mars Global Surveyor (NASA) ; accentué 3,5 fois à l’affichage
 - Objets de Messier : positions, éclats et inclinaisons d’après [OpenNGC](https://github.com/mattiaverga/OpenNGC) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), le tableau de `messier.js` garde cette licence), distances arrondies d’après [Wikipédia](https://en.wikipedia.org/wiki/Messier_object) et la NASA. Leur aspect est dessiné par le code, d’après les photos
 - [three.js](https://threejs.org) r160 (MIT, voir `vendor/three-LICENSE.txt`), police [Jost](https://github.com/indestructible-type/Jost) (OFL, voir `fonts/OFL.txt`)
 
