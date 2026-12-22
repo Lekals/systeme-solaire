@@ -5,7 +5,7 @@ Un voyage 3D dans le navigateur, simple à utiliser : on touche un astre pour vo
 - **Explorer** : 8 planètes à leur position du jour, 6 lunes, 3 comètes sur leur vraie orbite, 7 autres systèmes, les galaxies voisines
 - **Objets de Messier** : les 110 nébuleuses, amas et galaxies, à leur vraie direction et à leur vraie distance
 - **Contemplation** : sans aucun geste, l'interface s'efface ; elle revient au premier toucher
-- **Expériences** : visite guidée, voyage à la vitesse de la lumière, comparateur de tailles, échelle réelle
+- **Expériences** : visite guidée, voyage à une date choisie (de 1800 à 2100), voyage à la vitesse de la lumière, comparateur de tailles, échelle réelle
 - **Admirer** : aurores polaires, éruptions solaires, comète la plus proche du Soleil
 - **Et si… ?** : six scénarios catastrophe, avec le risque réel à la fin
 - **Installable** sur téléphone et ordinateur, et utilisable sans réseau

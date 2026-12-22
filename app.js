@@ -84,6 +84,13 @@ function kepler(el, M, out) {
   return out;
 }
 const meanAnomaly = (el, t) => (el[3] - el[4] + el[6] * t / 36525) * RAD;
+/* Longitude de la Lune vue de la Terre (radians) : ses principales inégalités, juste à moins d'un demi-degré de 1800 à 2100 */
+function moonLon(t) {
+  const s = (a, w) => Math.sin((a + w * t) * RAD);
+  return (218.316 + 13.1763578 * t + 6.289 * s(134.963, 13.064993) + 1.274 * s(100.737, 11.316505) + .658 * s(235.7, 24.381498) + .214 * s(269.926, 26.129986) - .186 * s(357.529, .98560028) - .114 * s(186.544, 26.4587)) * RAD;
+}
+/* Années où toutes les planètes sont justes à un demi-degré près (comparé aux éphémérides DE405 de la NASA) */
+const SURE = [1800, 2100];
 /* Distances compressées : la direction est conservée, le rayon devient 26·r^0,42 */
 const squash = r => 26 * Math.pow(r, .42);
 function toScene(p, v, w) {
@@ -612,6 +619,7 @@ function start(img) {
     html.dataset.world = world.duel ? 'duel' : world.map ? 'galaxy' : world === sol ? 'sol' : 'other';
     tell($('h1'), world.duel ? 'Vraies proportions' : world.map ? world.sub : world.name);
     if (world.map) { tell($('#date'), world.name); $('#today').classList.remove('on'); }
+    $('#date').disabled = world !== sol; $('#date').title = world === sol ? 'Choisir une date' : '';
     shownDate = '';
     html.style.setProperty('--dock', `${$('#dock').offsetHeight}px`);
   }
@@ -638,12 +646,19 @@ function start(img) {
   $('#facts').onclick = () => { const on = $('#info').classList.toggle('more'); $('#facts').ariaExpanded = on; tell($('#facts'), on ? 'Réduire' : 'En savoir plus'); };
   const PAUSE = 'M5 3h3.6v14H5zM11.4 3H15v14h-3.6z', PLAY = 'M6 3l11 7-11 7z';
   function toggle() {
-    playing = !playing;
+    playing = !playing; if (playing && dated) { dated = ''; hint(); }
     $('#play path').setAttribute('d', playing ? PAUSE : PLAY); $('#play').ariaLabel = playing ? 'Pause' : 'Lecture'; showRate();
   }
   $('#play').onclick = toggle;
-  let jump = null;
-  $('#today').onclick = () => { jump = { from: t, k: calm ? 1 : 0 }; saved = null; sliderGoal = Math.min(sliderGoal, 36); };
+  let jump = null, dated = '', said = 0; // saut vers une date ; phrase de l'arrivée, vide dès que le temps repart ; secondes où elle reste affichée
+  function leap(to) {
+    jump = { from: t, to, k: calm ? 1 : 0, belt: belt.time.value };
+    for (const b of sol.bodies) if (b.el) { // des siècles en trois secondes : trois tours au plus, puis la vraie place
+      const from = meanAnomaly(b.el, t), turns = (meanAnomaly(b.el, to) - from) / TAU, whole = Math.trunc(turns);
+      b.leap = [from, (turns - whole + clamp(whole, -3, 3)) * TAU];
+    }
+  }
+  $('#today').onclick = () => { const held = dated; dated = ''; hint(); leap(nowDays()); if (held && !playing) toggle(); saved = null; sliderGoal = Math.min(sliderGoal, 36); };
 
   /* ---------- Caméra ---------- */
   let focus = -1, frame = 0, flight = null, hover = -1, idle = 0, W = 1, H = 1, ox = 0, oy = 0;
@@ -716,6 +731,47 @@ function start(img) {
     goTo(s.at(), s.name && s);
   }
 
+  /* ---------- Voyage dans le temps ----------
+     On choisit une date, les planètes s'y placent et le temps s'arrête. La date reste sur l'appareil (localStorage.date), jamais dans l'adresse. */
+  const [dayBox, monthBox, yearBox] = document.querySelectorAll('#when select');
+  const options = (box, list) => box.replaceChildren(...list.map(([text, value]) => new Option(text, value)));
+  options(monthBox, Array.from({ length: 12 }, (_, m) => [new Intl.DateTimeFormat('fr-FR', { month: 'long' }).format(new Date(2000, m, 1)), m]));
+  options(yearBox, Array.from({ length: SURE[1] - SURE[0] + 1 }, (_, k) => [SURE[1] - k, SURE[1] - k]));
+  function fillDays(day = +dayBox.value) {
+    const n = new Date(+yearBox.value, +monthBox.value + 1, 0).getDate();
+    options(dayBox, Array.from({ length: n }, (_, d) => [d ? d + 1 : '1er', d + 1])); dayBox.value = Math.min(day, n);
+  }
+  monthBox.onchange = yearBox.onchange = () => fillDays();
+  function askDate() {
+    let kept; try { kept = localStorage.getItem('date'); } catch { /* stockage refusé */ }
+    const now = new Date(), [y, m, d] = /^\d{4}-\d+-\d+$/.test(kept) ? kept.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1, now.getDate()];
+    yearBox.value = y; monthBox.value = m - 1; fillDays(d); openMenu('when');
+  }
+  $('#date').onclick = askDate;
+  $('#when form').onsubmit = e => {
+    e.preventDefault(); menu.close();
+    const [y, m, d] = [yearBox, monthBox, dayBox].map(b => +b.value);
+    try { localStorage.setItem('date', `${y}-${m + 1}-${d}`); } catch { /* idem */ }
+    visitDate((new Date(y, m, d, 12) - J2000) / DAY);
+  };
+  function visitDate(to) {
+    if (world !== sol) return travel(sol.id, () => visitDate(to));
+    if (lesson.n < 3) { lesson.n = 2; nextLesson(); }
+    if (real.on) setReal(false);
+    goHome(); if (playing) toggle();
+    dated = story(to); said = 14; hint(); leap(to);
+  }
+  /* Ce qui s'est passé depuis : tours du Soleil, et phase de la Lune ce jour-là */
+  function story(to) {
+    const gap = nowDays() - to, past = gap > 0, laps = i => Math.floor(Math.abs(gap) * SOL[i].el[6] / 36525 / 360), times = n => `${num(n)} tour${n > 1 ? 's' : ''}`;
+    const first = laps(EARTH) ? EARTH : 1, second = first === EARTH && laps(5) && 5;
+    const turns = laps(first) ? `${past ? 'Depuis' : 'D’ici là'}, ${the(SOL[first].name)} ${past ? 'a fait' : 'fera'} ${times(laps(first))} du Soleil${second ? `, et ${SOL[second].name} ${num(laps(second))}` : ''}.` : '';
+    const e = kepler(SOL[EARTH].el, meanAnomaly(SOL[EARTH].el, to), {}), a = (((moonLon(to) - Math.atan2(e.y, e.x)) / RAD - 180) % 360 + 360) % 360; // 0 : nouvelle, 180 : pleine
+    const phase = a < 12 || a > 348 ? 'nouvelle, donc invisible' : a < 78 ? 'un croissant du soir' : a < 102 ? 'à son premier quartier' : a < 168 ? 'presque ronde, et grossissait' : a < 192 ? 'pleine' : a < 258 ? 'encore ronde, et diminuait' : a < 282 ? 'à son dernier quartier' : 'un croissant du matin';
+    const verb = Math.abs(gap) < .6 ? 'Aujourd’hui, la Lune est' : past ? 'Ce jour-là, la Lune était' : 'Ce jour-là, la Lune sera';
+    return `${turns} ${verb} ${past && Math.abs(gap) >= .6 ? phase : phase.replace('grossissait', 'grossit').replace('diminuait', 'diminue')}.`.trim();
+  }
+
   /* ---------- Échelle réelle ---------- */
   /* Comparaison : la Terre réduite à une bille de 1 cm */
   function marble(b, i) {
@@ -726,7 +782,7 @@ function start(img) {
       ...(b.of != null ? [[`Et la distance à ${the(SOL[b.of].name)}`, `${num(m, 1)} m`]] : i ? [['Et la distance au Soleil', m < 1000 ? `${Math.round(m)} m` : `${num(m / 1000, 1)} km`], ['Trajet réel de la lumière', time]] : [['L’étoile suivante serait à', '31 500 km']])];
   }
   const TRUE = $('#hint').textContent;
-  function hint() { const h = $('#hint'), on = real.on && focus < 0 && !tour && !act && !warp; const far = world.catalogue && focus < 0 && !tour && !act && !warp; h.classList.toggle('on', !!(on || far)); if (far) MESSIER.legend(h, world.id); else if (on) tell(h, TRUE); h.classList.toggle('key', !!far); }
+  function hint() { const h = $('#hint'), on = real.on && focus < 0 && !tour && !act && !warp; const far = world.catalogue && focus < 0 && !tour && !act && !warp, then = dated && said > 0 && !jump && world === sol && focus < 0 && !tour && !act && !warp; h.classList.toggle('on', !!(on || far || then)); if (far) MESSIER.legend(h, world.id); else if (on) tell(h, TRUE); else if (then) tell(h, dated); h.classList.toggle('key', !!far); }
   function setReal(on) {
     if (on === real.on || on && world !== sol) return;
     real.on = on; $('#real').ariaPressed = on;
@@ -750,7 +806,8 @@ function start(img) {
   $('#enter').onclick = enter;
   function show(to) {
     const from = world;
-    blur(); HD.id++; HD.ready = null; flight = null; focus = hover = -1; frame = 0; saved = null; jump = null; ptr.clear();
+    blur(); HD.id++; HD.ready = null; flight = null; focus = hover = -1; frame = 0; saved = null; jump = null; if (dated && to !== sol) toggle(); // ailleurs, le temps reprend
+    ptr.clear();
     from.root.visible = false; world = to; BODIES = to.bodies; build(to); to.root.visible = true; if (to.galaxy) to.root.add(spiral);
     sky.visible = !to.map || !!to.duel; home.set(...(to.at || [0, 0, 0]));
     real.on = false; real.k = REAL.value = sol.real = 0; $('#real').ariaPressed = false;
@@ -767,6 +824,7 @@ function start(img) {
     soft, hole: () => holeMat(1) });
   const life = self.LIFE({ THREE, NOISE, sol, mat, add, plane, planet, facing, camera, px: FX.px, clamp, mix, smooth, calm, tex });
   window.vivant = life.state; // lu par les tests
+  window.ciel = () => Object.fromEntries(SOL.filter(b => b.el || b.id === 'lune').map(b => [b.id, ((b.el ? b.lon : b.ang) / RAD % 360 + 360) % 360])); // longitudes, lues par les tests
   function setBars(n) { $('#steps').replaceChildren(...Array.from({ length: n }, () => { const s = document.createElement('span'); s.append(document.createElement('i')); return s; })); return [...$('#steps').querySelectorAll('i')]; }
   const speak = text => { const say = $('#say'); say.classList.remove('in'); void say.offsetWidth; tell(say, text); say.classList.add('in'); };
   const setTplay = (on, end) => { $('#tplay path').setAttribute('d', end ? AGAIN : on ? PAUSE : PLAY); $('#tplay').ariaLabel = end ? 'Rejouer' : on ? 'Mettre en pause' : 'Reprendre'; };
@@ -834,13 +892,14 @@ function start(img) {
 
   /* ---------- Menu des expériences ---------- */
   const menu = $('#menu');
-  function openMenu(atlas) { if (warp) return; if (atlas) MESSIER.atlas($('#atlas')); menu.classList.toggle('list', atlas); menu.showModal(); menu.scrollTop = 0; }
+  function openMenu(atlas) { if (warp) return; if (atlas === true) MESSIER.atlas($('#atlas')); menu.classList.toggle('list', atlas === true); menu.classList.toggle('when', atlas === 'when'); menu.showModal(); menu.scrollTop = 0; }
   $('#explore').onclick = () => openMenu(false);
   /* Va à un objet de Messier, dans le monde où il se trouve */
   function seek(id) { const [w, i] = MESSIER.where(id); if (world.id === w) { if (i !== focus) goTo(i); } else travel(w, () => goTo(i)); }
   menu.onclick = e => {
     if (e.target === menu || e.target.closest('#shut')) return menu.close();
     const go = e.target.closest('[data-go]')?.dataset.go; if (!go) return;
+    if (go === 'date') { menu.close(); return askDate(); }
     menu.close();
     if (go === 'visite') startTour(); else if (go === 'comparer' || go === 'messier') travel(go);
     else if (MESSIER.where(go)) seek(go);
@@ -1119,9 +1178,10 @@ function start(img) {
     pace = mix(pace, playing ? 1 : 0, ease(6)); if (!playing && pace < .002) pace = 0;
     const rate = act ? act.play ? act.days || 0 : 0 : speedOf(slider) * pace;
     t += rate * dt;
-    if (jump) { jump.k = Math.min(1, jump.k + dt / 1.6); const e = 1 - Math.pow(1 - jump.k, 4); t = mix(jump.from, nowDays(), e); if (jump.k === 1) jump = null; }
+    if (jump) { jump.k = Math.min(1, jump.k + dt / 3.2); jump.e = smooth(0, 1, jump.k); t = mix(jump.from, jump.to, jump.e); if (jump.k === 1) { jump = null; hint(); } }
+    else if (said > 0 && (said -= dt) <= 0) hint(); // la phrase s'efface pour laisser voir les planètes
     if (!world.map) {
-    const date = dateFmt.format(J2000 + t * DAY);
+    const when = new Date(J2000 + t * DAY), year = when.getFullYear(), date = year < SURE[0] || year > SURE[1] ? `vers ${year}` : dateFmt.format(when); // au-delà, les positions perdent en précision
     if (date !== shownDate) { $('#date').textContent = shownDate = date; $('#today').classList.toggle('on', Math.abs(t - nowDays()) > 20); }
     }
 
@@ -1149,7 +1209,7 @@ function start(img) {
         const glare = b.km && !b.twin ? REAL.value * 170 * LINE.value * camera.position.distanceTo(b.pos) / b.s : 0; b.corona.scale.setScalar(Math.max(b.R * 16 * (b.twin ? 1 : mix(1, .8, far)), glare)); }
       if (b.hole) return;
       if (b.el) {
-        const M = meanAnomaly(b.el, t);
+        const M = jump && b.leap ? b.leap[0] + b.leap[1] * jump.e : meanAnomaly(b.el, t);
         toScene(kepler(b.el, M, b.au), b.pos, world); b.lon = Math.atan2(b.au.y, b.au.x);
         const u = b.orbit.material.uniforms; u.head.value = ((M / TAU) % 1 + 1) % 1;
         if (b.comet) toScene(kepler(b.el, M + .0005, {}), b.heading ||= new THREE.Vector3(), world).sub(b.pos).normalize(); // sens de la course
@@ -1171,13 +1231,14 @@ function start(img) {
     clouds.forEach(u => { u.time.value = clock; });
     if (world === sol) {
     SOL[EARTH].mesh.material.uniforms.drift.value = (clock * .0006) % 1; SOL[EARTH].mesh.material.uniforms.tick.value = clock % 900;
-    belt.time.value = t; WIND.value = clock * .06;
+    belt.time.value = jump ? jump.belt + clamp(jump.to - jump.from, -4000, 4000) * jump.e : belt.time.value + rate * dt; WIND.value = clock * .06;
     FX.flash = FX.shake = FX.blur = 0;
     if (act) playAct(dt);
     SOL.forEach(b => {
       if (b.of == null) return;
       const p = SOL[b.of], md = Math.exp(mix(Math.log(b.md), Math.log(b.a * KM), REAL.value)), near = (act?.light || far < .5) && !b.hush && !SOL[EARTH].hush && p.group.visible;
       b.ang += dt * Math.min(rate * TAU / b.P, 1.2);
+      if (b.of === EARTH && !act && !jump && rate * TAU / b.P < 1.2) b.ang += wrap(moonLon(t) - b.ang) * ease(3); // la Lune rejoint sa vraie place dès que le temps ne file plus
       v3.set(Math.cos(b.ang), b.of === EARTH ? .08 * Math.sin(b.ang) : 0, -Math.sin(b.ang)); if (b.of !== EARTH) v3.applyQuaternion(p.group.quaternion);
       b.pos.copy(p.pos).addScaledVector(v3, md); b.mesh.rotation.y = b.ang + Math.PI; b.lon = p.lon;
       b.group.visible = near; b.track.visible = near && !act && b.of === family(); b.track.position.copy(p.pos); b.track.scale.setScalar(md); if (b.of !== EARTH) b.track.quaternion.copy(p.group.quaternion); else b.track.rotation.x = -.08;

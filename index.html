@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 header{position:fixed;left:var(--l);right:var(--r);top:var(--t);display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none}
 header>*{pointer-events:auto}h1,#date,#today{text-shadow:0 0 14px #000,0 0 4px #000c}
 h1{margin:0;font-size:16px;font-weight:500;color:var(--soft);line-height:1.2}
-#date{font-size:clamp(26px,4vw,38px);font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+#date{font-size:clamp(26px,4vw,38px);font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums;display:block;padding:8px 0;margin:-8px 0;text-align:left}#date:disabled{cursor:default}
 #today{height:44px;font-size:15px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff50;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
 #today.on{opacity:1;visibility:visible}#today:hover{color:var(--ink)}
 
@@ -116,6 +116,13 @@ h1{margin:0;font-size:16px;font-weight:500;color:var(--soft);line-height:1.2}
 #menu #atlas [data-go]{display:block;min-height:48px;padding:6px 8px;border-radius:14px}#atlas [data-go] b{color:var(--c)}#menu #atlas span{font-size:13px;line-height:1.2;margin:0}
 #hint.key{font-size:15px;width:min(620px,100% - 32px)}#hint.key span{display:inline-block;margin:0 9px;white-space:nowrap}
 #picks .atlas b{background:radial-gradient(circle at 32% 34%,#ffd08a 0 9%,#0000 24%),radial-gradient(circle at 68% 62%,#ff7f9c 0 10%,#0000 30%),radial-gradient(circle at 70% 26%,#8fb8ff 0 7%,#0000 18%),radial-gradient(circle at 30% 72%,#7fe6c4 0 7%,#0000 18%);box-shadow:none}
+/* Choix d'une date : il prend aussi la place des cartes */
+#when{display:none}#menu.when>:not(#when,#shut){display:none}#menu.when #when{display:block}#menu.when{width:min(440px,100% - 24px);padding-bottom:20px}
+#menu #when h2{margin:0 44px 8px 8px;font-size:22px;font-weight:500;color:var(--ink);line-height:1.25}#when p{margin:0 8px 16px;font-size:16px;color:var(--soft);text-wrap:pretty}
+#when form>div{display:grid;grid-template-columns:1fr 1.7fr 1.25fr;gap:8px}
+#when select{appearance:none;-webkit-appearance:none;width:100%;height:52px;padding:0 6px;border:0;border-radius:18px;background:#ffffff14;color:var(--ink);font:inherit;font-size:18px;font-weight:500;text-align:center;text-align-last:center;cursor:pointer;font-variant-numeric:tabular-nums}#when option{background:#1a1b23;color:var(--ink)}
+#when form button{width:100%;height:48px;margin-top:12px;border-radius:24px;background:var(--ink);color:#0b0b0f;font-size:17px;font-weight:500}
+#when small{display:block;margin:14px 8px 0;font-size:14px;line-height:1.35;color:var(--soft);text-wrap:pretty}
 /* Scènes jouées */
 #tbar #slow{display:none}.light #tbar #slow{display:block}.acting #tbar :is(#tprev,#tnext){display:none}
 #tbar #slow{width:auto;padding:0 18px;border-radius:24px;font-weight:500}
@@ -223,7 +230,7 @@ header{z-index:2}
 <canvas id="scene" role="img" aria-label="Espace en 3D. Choisissez un astre dans la barre du bas."></canvas>
 <div id="labels" aria-hidden="true"></div>
 <header>
-  <div><h1>Système solaire</h1><div id="date"></div><button id="today">Revenir à aujourd’hui</button></div>
+  <div><h1>Système solaire</h1><button id="date"></button><button id="today">Revenir à aujourd’hui</button></div>
   <div id="tools">
     <div id="more">
       <button id="real" aria-pressed="false">Quitter l’échelle réelle</button>
@@ -255,9 +262,16 @@ header{z-index:2}
 <dialog id="menu" aria-label="Expériences">
   <button id="shut" aria-label="Fermer"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
   <section id="atlas"></section>
+  <section id="when">
+    <h2>Voyager dans le temps</h2>
+    <p>Votre naissance, ou un jour qui compte : les planètes reprennent leur place de ce jour-là.</p>
+    <form><div><select aria-label="Jour" autofocus></select><select aria-label="Mois"></select><select aria-label="Année"></select></div><button>Y aller</button></form>
+    <small>Directions justes à un demi-degré près, de 1800 à 2100. La date choisie reste sur cet appareil.</small>
+  </section>
   <h2>Explorer</h2>
   <div>
     <button data-go="visite"><i style="background:radial-gradient(circle at 24% 72%,#8fc3ff 0 9%,#0000 11%),radial-gradient(circle at 52% 44%,#f0c9a0 0 14%,#0000 16%),radial-gradient(circle at 82% 20%,#fff 0 4%,#a9c2ff55 9%,#0000 20%),#0b0d1c"></i><div><b>Visite guidée</b><span>De la Terre au bord de l’Univers, en 4 minutes</span></div></button>
+    <button data-go="date"><i style="background:radial-gradient(circle at 50% 50%,#ffe2a8 0 7%,#ffb45a66 11%,#0000 20%),radial-gradient(circle at 71% 33%,#8fc3ff 0 6%,#0000 8%),radial-gradient(circle at 18% 72%,#f0c9a0 0 8%,#0000 10%),radial-gradient(circle,#0000 37%,#ffffff55 38% 40%,#0000 42% 53%,#ffffff33 54% 56%,#0000 58%),#070811"></i><div><b>Voyager dans le temps</b><span>Les planètes le jour de votre naissance</span></div></button>
     <button data-go="messier"><i style="background:radial-gradient(circle at 30% 32%,#ffd08a 0 5%,#ffd08a55 12%,#0000 24%),radial-gradient(circle at 70% 66%,#fff 0 3%,#ff7f9c99 14%,#0000 34%),radial-gradient(circle at 76% 24%,#8fb8ff 0 4%,#0000 12%),radial-gradient(circle at 26% 76%,#0000 6%,#7fe6c4 8% 10%,#0000 15%),#0a0a18"></i><div><b>Objets de Messier</b><span>110 merveilles du ciel, à leur vraie place</span></div></button>
     <button data-go="lumiere"><i style="background:radial-gradient(circle at 50% 50%,#fff 0 5%,#ffd9a0aa 11%,#0000 26%),repeating-conic-gradient(from 4deg,#cfe0ff88 0 1.5deg,#0000 2deg 17deg),#080a16"></i><div><b>Voyage à la lumière</b><span>Du Soleil à Neptune, à la vitesse maximale</span></div></button>
     <button data-go="comparer"><i style="background:radial-gradient(circle at 20% 56%,#8fc3ff 0 7%,#0000 9%),radial-gradient(circle at 66% 50%,#f3d3ac,#b98a5c 28%,#0000 30%),#0b0b12"></i><div><b>Comparer les tailles</b><span>Deux astres côte à côte, à vous de choisir</span></div></button>
@@ -279,7 +293,7 @@ header{z-index:2}
     <button data-go="andromede"><i style="background:radial-gradient(ellipse 30% 15% at 32% 60%,#fff2d8,#a9c2ff77 50%,#0000),radial-gradient(ellipse 36% 17% at 66% 38%,#fff0d8,#b6a4ff77 50%,#0000),#07070f"></i><div><b>Andromède nous percute</b><span>Deux galaxies n’en font plus qu’une</span></div></button>
   </div>
   <button id="install" hidden><b>Installer l’app</b><span></span></button>
-  <footer><details id="credit"><summary>À propos</summary><p>Positions calculées pour la date affichée. Tailles, distances et rotations sont adaptées pour rester visibles, sauf avec « Échelle réelle », le voyage à la lumière et le comparateur. Dans les scénarios, tailles et durées sont adaptées pour le spectacle. Aurores, éruptions et comètes sont agrandies et accélérées ; les comètes suivent leur vraie orbite. Les aurores de Jupiter et de Saturne brillent surtout dans l’ultraviolet, invisible à l’œil nu. Étoiles et galaxies sont placées dans leur vraie direction, à des distances resserrées, sauf les objets de Messier et le superamas local, placés à leurs vraies distances. Leur taille est grossie et leur aspect dessiné d’après les photos ; les galaxies de fond du superamas sont imaginées. La toile cosmique est une illustration. L’aspect des exoplanètes est imaginé à partir de leur taille et de leur température ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes. Données : NASA, <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> (CC BY-SA 4.0) et <a href="https://en.wikipedia.org/wiki/Messier_object">Wikipédia</a>. Textures : <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, redimensionnées) et <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA</a>.</p></details><button id="full" hidden>Plein écran</button></footer>
+  <footer><details id="credit"><summary>À propos</summary><p>Positions des planètes et de la Lune calculées pour la date affichée, à un demi-degré près de 1800 à 2100 ; au-delà, l’erreur grandit et seule l’année est donnée. Les autres lunes tournent à leur rythme, sans être à leur place exacte. Tailles, distances et rotations sont adaptées pour rester visibles, sauf avec « Échelle réelle », le voyage à la lumière et le comparateur. Dans les scénarios, tailles et durées sont adaptées pour le spectacle. Aurores, éruptions et comètes sont agrandies et accélérées ; les comètes suivent leur vraie orbite. Les aurores de Jupiter et de Saturne brillent surtout dans l’ultraviolet, invisible à l’œil nu. Étoiles et galaxies sont placées dans leur vraie direction, à des distances resserrées, sauf les objets de Messier et le superamas local, placés à leurs vraies distances. Leur taille est grossie et leur aspect dessiné d’après les photos ; les galaxies de fond du superamas sont imaginées. La toile cosmique est une illustration. L’aspect des exoplanètes est imaginé à partir de leur taille et de leur température ; celui des lunes de Jupiter et de Saturne est dessiné d’après les photos des sondes. Données : NASA, <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> (CC BY-SA 4.0) et <a href="https://en.wikipedia.org/wiki/Messier_object">Wikipédia</a>. Textures : <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, redimensionnées) et <a href="https://visibleearth.nasa.gov/collection/1484/blue-marble">NASA</a>.</p></details><button id="full" hidden>Plein écran</button></footer>
 </dialog>
 <section id="tour" aria-label="Lecture">
   <div id="say" aria-live="polite"></div>
