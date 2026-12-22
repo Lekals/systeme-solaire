@@ -3,5 +3,7 @@
 {
   "name": "app",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./" }
+  "assets": { "directory": "./" },
+  // Bloc exigé, même vide, par la commande d’aperçu (`wrangler preview`).
+  "previews": {}
 }
